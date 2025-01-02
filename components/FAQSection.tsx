@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
 interface FAQItem {
@@ -27,10 +27,35 @@ const faqData: FAQItem[] = [
   {
     question: "What should I consider when choosing a neighborhood to buy in?",
     answer: "Consider proximity to work, schools, amenities, safety, future development, and the community vibe.",
-  }
+  },
+  {
+    question: "How much down payment do I need for a home loan?",
+    answer: "Most lenders ask for 10-20% of the property value upfront; a larger down payment lowers your EMI and total interest.",
+  },
+  {
+    question: "What documents are required to buy a property?",
+    answer: "Keep your ID and address proof, income documents, the sale agreement, title deed, and property tax receipts ready.",
+  },
+  {
+    question: "Is it better to rent or buy?",
+    answer: "Buying suits long-term plans and builds equity, while renting offers flexibility. Compare EMI against rent and your expected stay.",
+  },
 ];
 
 const FAQSection: React.FC = () => {
+  const [query, setQuery] = useState("");
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
+
+  const filteredFaqs = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    if (!term) return faqData;
+    return faqData.filter(
+      (item) =>
+        item.question.toLowerCase().includes(term) ||
+        item.answer.toLowerCase().includes(term)
+    );
+  }, [query]);
+
   return (
     <div className="bg-gradient-to-b from-gray-50 to-white py-20 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto">
@@ -76,12 +101,32 @@ const FAQSection: React.FC = () => {
 
           {/* Right Side - FAQ Items */}
           <div className="lg:w-2/3 space-y-4">
-            {faqData.map((item, index) => (
-              <FAQItem 
-                key={index} 
-                question={item.question} 
-                answer={item.answer} 
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setOpenIndex(null);
+              }}
+              placeholder="Search questions..."
+              aria-label="Search frequently asked questions"
+              className="w-full px-5 py-3 mb-2 text-gray-800 bg-white border border-gray-200 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+            />
+
+            {filteredFaqs.length === 0 && (
+              <p className="py-8 text-center text-gray-500">
+                No questions match "{query}". Try a different keyword.
+              </p>
+            )}
+
+            {filteredFaqs.map((item, index) => (
+              <FAQItem
+                key={item.question}
+                question={item.question}
+                answer={item.answer}
                 index={index}
+                isOpen={openIndex === index}
+                onToggle={() => setOpenIndex(openIndex === index ? null : index)}
               />
             ))}
           </div>
@@ -91,9 +136,13 @@ const FAQSection: React.FC = () => {
   );
 };
 
-const FAQItem: React.FC<FAQItem & { index: number }> = ({ question, answer, index }) => {
-  const [isOpen, setIsOpen] = useState(false);
+interface FAQItemProps extends FAQItem {
+  index: number;
+  isOpen: boolean;
+  onToggle: () => void;
+}
 
+const FAQItem: React.FC<FAQItemProps> = ({ question, answer, index, isOpen, onToggle }) => {
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -103,8 +152,17 @@ const FAQItem: React.FC<FAQItem & { index: number }> = ({ question, answer, inde
       className="overflow-hidden"
     >
       <motion.div
-        className={`p-6 rounded-xl cursor-pointer transition-all duration-300 ${isOpen ? 'bg-white shadow-lg border border-gray-100' : 'bg-gray-50 hover:bg-gray-100'}`}
-        onClick={() => setIsOpen(!isOpen)}
+        className={`p-6 rounded-xl cursor-pointer transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 ${isOpen ? 'bg-white shadow-lg border border-gray-100' : 'bg-gray-50 hover:bg-gray-100'}`}
+        onClick={onToggle}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onToggle();
+          }
+        }}
+        role="button"
+        tabIndex={0}
+        aria-expanded={isOpen}
         whileHover={{ scale: 1.01 }}
       >
         <div className="flex justify-between items-center">
