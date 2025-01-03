@@ -43,16 +43,48 @@ export default function TrendingProperties({ trendingHomes }: TrendingProperties
     return () => window.removeEventListener("resize", updateVisibleHomes);
   }, []);
 
-  const handleNext = () => {
-    setCurrentIndex((prev) => Math.min(prev + 1, totalHomes - visibleHomes));
-  };
-
-  const handlePrev = () => {
-    setCurrentIndex((prev) => Math.max(prev - 1, 0));
-  };
-
   // Calculate the maximum possible index
   const maxIndex = Math.max(totalHomes - visibleHomes, 0);
+  const totalPages = Math.max(Math.ceil(totalHomes / visibleHomes), 1);
+  const activePage = Math.min(Math.floor(currentIndex / visibleHomes), totalPages - 1);
+
+  // Keep the index valid when the viewport (and visibleHomes) changes
+  useEffect(() => {
+    setCurrentIndex((prev) => Math.min(prev, maxIndex));
+  }, [maxIndex]);
+
+  const goTo = (index: number) => {
+    setCurrentIndex(Math.min(Math.max(index, 0), maxIndex));
+  };
+
+  const handleNext = () => goTo(currentIndex + 1);
+  const handlePrev = () => goTo(currentIndex - 1);
+
+  // Touch swipe support
+  const [touchStartX, setTouchStartX] = useState<number | null>(null);
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartX === null) return;
+    const deltaX = e.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(deltaX) > 50) {
+      if (deltaX < 0) handleNext();
+      else handlePrev();
+    }
+    setTouchStartX(null);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowRight") handleNext();
+    if (e.key === "ArrowLeft") handlePrev();
+  };
+
+  if (totalHomes === 0) {
+    return (
+      <section className="py-12 px-4 text-center text-gray-500">
+        No recommended properties available right now. Please check back soon.
+      </section>
+    );
+  }
 
   return (
     <section className="relative py-12 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-gray-50 to-white">
@@ -67,17 +99,24 @@ export default function TrendingProperties({ trendingHomes }: TrendingProperties
         </div>
 
         <div 
-          className="relative"
+          className="relative focus:outline-none"
+          tabIndex={0}
+          role="region"
+          aria-roledescription="carousel"
+          aria-label="Recommended properties"
+          onKeyDown={handleKeyDown}
+          onTouchStart={(e) => setTouchStartX(e.touches[0].clientX)}
+          onTouchEnd={handleTouchEnd}
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
         >
-          {/* Navigation Arrows */}
-          {isHovered && (
+          {/* Navigation Arrows: always visible on touch screens, fade in on hover for desktop */}
+          {maxIndex > 0 && (
             <>
               <button
                 onClick={handlePrev}
                 disabled={currentIndex === 0}
-                className={`absolute left-0 top-1/2 -translate-y-1/2 z-10 w-12 h-12 flex items-center justify-center rounded-full bg-white shadow-lg hover:bg-gray-100 transition-all duration-300 transform ${currentIndex === 0 ? 'opacity-50 cursor-not-allowed' : 'hover:scale-110'}`}
+                className={`absolute left-0 top-1/2 -translate-y-1/2 z-10 w-12 h-12 flex items-center justify-center rounded-full bg-white shadow-lg hover:bg-gray-100 transition-all duration-300 transform ${isHovered ? '' : 'md:opacity-0'} ${currentIndex === 0 ? 'opacity-50 cursor-not-allowed' : 'hover:scale-110'}`}
                 aria-label="Previous properties"
               >
                 <FiChevronLeft className="w-6 h-6 text-gray-700" />
@@ -85,7 +124,7 @@ export default function TrendingProperties({ trendingHomes }: TrendingProperties
               <button
                 onClick={handleNext}
                 disabled={currentIndex >= maxIndex}
-                className={`absolute right-0 top-1/2 -translate-y-1/2 z-10 w-12 h-12 flex items-center justify-center rounded-full bg-white shadow-lg hover:bg-gray-100 transition-all duration-300 transform ${currentIndex >= maxIndex ? 'opacity-50 cursor-not-allowed' : 'hover:scale-110'}`}
+                className={`absolute right-0 top-1/2 -translate-y-1/2 z-10 w-12 h-12 flex items-center justify-center rounded-full bg-white shadow-lg hover:bg-gray-100 transition-all duration-300 transform ${isHovered ? '' : 'md:opacity-0'} ${currentIndex >= maxIndex ? 'opacity-50 cursor-not-allowed' : 'hover:scale-110'}`}
                 aria-label="Next properties"
               >
                 <FiChevronRight className="w-6 h-6 text-gray-700" />
@@ -117,15 +156,21 @@ export default function TrendingProperties({ trendingHomes }: TrendingProperties
           </div>
 
           {/* Progress Indicators */}
-          <div className="flex justify-center mt-8 space-x-2">
-            {Array.from({ length: Math.ceil(totalHomes / visibleHomes) }).map((_, index) => (
-              <button
-                key={index}
-                onClick={() => setCurrentIndex(index * visibleHomes)}
-                className={`w-3 h-3 rounded-full transition-all duration-300 ${currentIndex >= index * visibleHomes && currentIndex < (index + 1) * visibleHomes ? 'bg-blue-600 w-6' : 'bg-gray-300'}`}
-                aria-label={`Go to slide ${index + 1}`}
-              />
-            ))}
+          <div className="flex flex-col items-center mt-8 gap-3">
+            <div className="flex justify-center space-x-2">
+              {Array.from({ length: totalPages }).map((_, index) => (
+                <button
+                  key={index}
+                  onClick={() => goTo(index * visibleHomes)}
+                  className={`h-3 rounded-full transition-all duration-300 ${index === activePage ? 'bg-blue-600 w-6' : 'bg-gray-300 w-3'}`}
+                  aria-label={`Go to slide ${index + 1}`}
+                  aria-current={index === activePage}
+                />
+              ))}
+            </div>
+            <p className="text-sm text-gray-500" aria-live="polite">
+              Showing {currentIndex + 1}-{Math.min(currentIndex + visibleHomes, totalHomes)} of {totalHomes}
+            </p>
           </div>
         </div>
 
