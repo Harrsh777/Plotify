@@ -12,42 +12,46 @@ interface FavoriteButtonProps {
   size?: 'sm' | 'md' | 'lg';
 }
 
-const FavoriteButton: React.FC<FavoriteButtonProps> = ({ 
-  propertyId, 
-  className = '', 
-  size = 'md' 
+// Size configurations
+const sizeConfig = {
+  sm: { icon: 14, button: 'w-8 h-8' },
+  md: { icon: 18, button: 'w-10 h-10' },
+  lg: { icon: 22, button: 'w-12 h-12' }
+} as const;
+
+const FavoriteButton: React.FC<FavoriteButtonProps> = ({
+  propertyId,
+  className = '',
+  size = 'md'
 }) => {
   const [user, setUser] = useState<any>(null);
   const [isFavorite, setIsFavorite] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
 
-  // Size configurations
-  const sizeConfig = {
-    sm: { icon: 14, button: 'w-8 h-8' },
-    md: { icon: 18, button: 'w-10 h-10' },
-    lg: { icon: 22, button: 'w-12 h-12' }
-  };
-
   useEffect(() => {
     setIsMounted(true);
-    
+    // Avoid state updates after unmount or after propertyId changes mid-request
+    let cancelled = false;
+
     const checkUser = async () => {
       try {
         const currentUser = await getCurrentUser();
+        if (cancelled) return;
         setUser(currentUser);
-        
+
         if (currentUser) {
           // Check if this property is already favorited
           const favoriteStatus = await isPropertyFavorite(propertyId);
-          setIsFavorite(favoriteStatus);
+          if (!cancelled) setIsFavorite(favoriteStatus);
         }
       } catch (error) {
+        if (cancelled) return;
         setUser(null);
         setIsFavorite(false);
       }
     };
-    
+
     checkUser();
     
     // Listen for login/logout events
@@ -66,6 +70,7 @@ const FavoriteButton: React.FC<FavoriteButtonProps> = ({
     window.addEventListener('userLogout', handleUserLogout);
     
     return () => {
+      cancelled = true;
       window.removeEventListener('userLogin', handleUserLogin);
       window.removeEventListener('userLogout', handleUserLogout);
     };
@@ -79,6 +84,7 @@ const FavoriteButton: React.FC<FavoriteButtonProps> = ({
     if (!user) {
       // Show login modal for unauthenticated users
       toast.info('Please login first to add favorites', {
+        toastId: 'favorite-login-required', // prevents stacking duplicate toasts
         onClick: () => {
           // Trigger login modal - you can customize this
           window.location.href = '/?login=true';
@@ -90,29 +96,30 @@ const FavoriteButton: React.FC<FavoriteButtonProps> = ({
     if (isLoading) return;
 
     setIsLoading(true);
-    
+
+    // Optimistic update: flip the heart immediately, roll back if the request fails
+    const previous = isFavorite;
+    setIsFavorite(!previous);
+
     try {
-      if (isFavorite) {
-        // Remove from favorites
-        const result = await removeFromFavorites(propertyId);
-        if (result.success) {
-          setIsFavorite(false);
-          toast.success('Removed from favorites', { theme: 'colored' });
-        } else {
-          toast.error(result.error || 'Failed to remove from favorites', { theme: 'colored' });
-        }
+      const result = previous
+        ? await removeFromFavorites(propertyId)
+        : await addToFavorites(propertyId);
+
+      if (result.success) {
+        toast.success(previous ? 'Removed from favorites' : 'Added to favorites!', {
+          theme: 'colored',
+        });
       } else {
-        // Add to favorites
-        const result = await addToFavorites(propertyId);
-        if (result.success) {
-          setIsFavorite(true);
-          toast.success('Added to favorites!', { theme: 'colored' });
-        } else {
-          toast.error(result.error || 'Failed to add to favorites', { theme: 'colored' });
-        }
+        setIsFavorite(previous);
+        toast.error(
+          result.error || (previous ? 'Failed to remove from favorites' : 'Failed to add to favorites'),
+          { theme: 'colored' }
+        );
       }
     } catch (error) {
       console.error('Favorite toggle error:', error);
+      setIsFavorite(previous);
       toast.error('Something went wrong. Please try again.', { theme: 'colored' });
     } finally {
       setIsLoading(false);
@@ -133,10 +140,14 @@ const FavoriteButton: React.FC<FavoriteButtonProps> = ({
       onClick={handleFavoriteToggle}
       whileHover={{ scale: 1.1 }}
       whileTap={{ scale: 0.9 }}
-      className={`${sizeConfig[size].button} rounded-full bg-white/80 backdrop-blur-sm border border-gray-200 flex items-center justify-center shadow-lg transition-all duration-300 hover:shadow-xl ${className} ${
+      className={`relative ${sizeConfig[size].button} rounded-full bg-white/80 backdrop-blur-sm border border-gray-200 flex items-center justify-center shadow-lg transition-all duration-300 hover:shadow-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400 ${className} ${
         isFavorite ? 'border-red-200 bg-red-50' : 'hover:border-gray-300'
       } ${isLoading ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
       disabled={isLoading}
+      type="button"
+      aria-pressed={isFavorite}
+      aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+      title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
     >
       <Heart
         className={`transition-all duration-300 ${
