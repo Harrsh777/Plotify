@@ -1,10 +1,11 @@
 "use client";
 // File: components/RatesTrendsModal.tsx
 
-import React, { useEffect } from "react";
+import React from "react";
 import { FaTimes } from "react-icons/fa";
 import { Line } from "react-chartjs-2";
 import { Chart, registerables } from 'chart.js';
+import { useEscapeKey } from "@/lib/hooks/useEscapeKey";
 
 Chart.register(...registerables);
 
@@ -61,14 +62,7 @@ const options = {
 
 const RatesTrendsModal: React.FC<RatesTrendsModalProps> = ({ isOpen, onClose }) => {
   // Close on Escape while the modal is open
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isOpen, onClose]);
+  useEscapeKey(onClose, isOpen);
 
   if (!isOpen) return null;
 
