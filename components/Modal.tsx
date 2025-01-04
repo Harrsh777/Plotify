@@ -1,6 +1,8 @@
 "use client";
-import React, { useEffect } from "react";
+import React from "react";
 import EMICalculator from "./EMICalculator"; // Import the EMI Calculator
+import { useEscapeKey } from "@/lib/hooks/useEscapeKey";
+import { useLockBodyScroll } from "@/lib/hooks/useLockBodyScroll";
 
 type ModalProps = {
   isOpen: boolean;
@@ -9,21 +11,8 @@ type ModalProps = {
 
 const Modal: React.FC<ModalProps> = ({ isOpen, onClose }) => {
   // Close on Escape and lock background scrolling while the modal is open
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", onKeyDown);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [isOpen, onClose]);
+  useEscapeKey(onClose, isOpen);
+  useLockBodyScroll(isOpen);
 
   if (!isOpen) return null;
 
