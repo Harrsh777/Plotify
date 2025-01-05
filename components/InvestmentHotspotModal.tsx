@@ -1,7 +1,8 @@
 // InvestmentHotspotModal.tsx
 "use client";
-import React, { useEffect } from "react";
+import React from "react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
+import { useEscapeKey } from "@/lib/hooks/useEscapeKey";
 
 // Props interface to control modal open state and close function
 interface InvestmentHotspotModalProps {
@@ -38,14 +39,7 @@ const topDistrict = data[0];
 
 const InvestmentHotspotModal: React.FC<InvestmentHotspotModalProps> = ({ isOpen, onClose }) => {
   // Close on Escape while the modal is open
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isOpen, onClose]);
+  useEscapeKey(onClose, isOpen);
 
   if (!isOpen) return null;
 
