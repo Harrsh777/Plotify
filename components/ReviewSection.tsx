@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { FaUser, FaStar, FaRegStar, FaTimes } from 'react-icons/fa';
 
 // Define the type for a Review
@@ -66,32 +66,70 @@ const ReviewSection: React.FC = () => {
   });
   const [showModal, setShowModal] = useState(false);
   const [hoverRating, setHoverRating] = useState(0);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const MAX_COMMENT_LENGTH = 400;
+
+  // Average rating and per-star distribution for the summary block
+  const summary = useMemo(() => {
+    const counts = [0, 0, 0, 0, 0];
+    reviews.forEach((r) => {
+      counts[r.rating - 1] += 1;
+    });
+    const average = reviews.length
+      ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
+      : 0;
+    return { counts, average };
+  }, [reviews]);
+
+  // Close the modal with the Escape key
+  useEffect(() => {
+    if (!showModal) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowModal(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showModal]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setNewReview({ ...newReview, [name]: value });
+    if (errors[name]) setErrors({ ...errors, [name]: '' });
   };
 
   const handleRatingChange = (rating: number) => {
     setNewReview({ ...newReview, rating });
+    if (errors.rating) setErrors({ ...errors, rating: '' });
+  };
+
+  const validate = () => {
+    const nextErrors: Record<string, string> = {};
+    if (!newReview.name.trim()) nextErrors.name = 'Please enter your name.';
+    if (!newReview.rating) nextErrors.rating = 'Please select a rating.';
+    if (newReview.comment.trim().length < 10) {
+      nextErrors.comment = 'Please write at least 10 characters.';
+    }
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
   };
 
   const handleAddReview = () => {
-    if (newReview.name && newReview.comment && newReview.rating) {
-      setReviews([
-        ...reviews,
-        {
-          ...newReview,
-          id: reviews.length + 1,
-          date: new Date(),
-          profilePicture: newReview.profilePicture || "",
-        },
-      ]);
-      setNewReview({ name: '', profilePicture: '', rating: 0, comment: '' });
-      setShowModal(false);
-    } else {
-      alert('Please fill in all required fields.');
-    }
+    if (!validate()) return;
+
+    setReviews([
+      {
+        ...newReview,
+        name: newReview.name.trim(),
+        comment: newReview.comment.trim(),
+        id: Math.max(0, ...reviews.map((r) => r.id)) + 1,
+        date: new Date(),
+      },
+      ...reviews,
+    ]);
+    setNewReview({ name: '', profilePicture: '', rating: 0, comment: '' });
+    setErrors({});
+    setShowModal(false);
   };
 
   const formatDate = (date: Date) => {
@@ -102,7 +140,9 @@ const ReviewSection: React.FC = () => {
     const diffInDays = Math.floor(diffInHours / 24);
     const diffInMonths = Math.floor(diffInDays / 30);
 
-    if (diffInDays < 30) {
+    if (diffInDays < 1) {
+      return 'Today';
+    } else if (diffInDays < 30) {
       return diffInDays === 1 ? '1 day ago' : `${diffInDays} days ago`;
     } else {
       return diffInMonths === 1 ? '1 month ago' : `${diffInMonths} months ago`;
@@ -132,6 +172,32 @@ const ReviewSection: React.FC = () => {
         <div>
           <h2 className="text-3xl font-bold text-gray-800">Customer Reviews</h2>
           <p className="text-gray-600">Hear what our customers say about us</p>
+        </div>
+      </div>
+
+      {/* Rating summary */}
+      <div className="flex flex-col sm:flex-row items-center gap-6 mb-8 p-6 bg-gray-50 rounded-xl">
+        <div className="text-center sm:pr-6 sm:border-r border-gray-200">
+          <p className="text-5xl font-bold text-gray-800">{summary.average.toFixed(1)}</p>
+          <div className="flex justify-center mt-1">{renderStars(Math.round(summary.average))}</div>
+          <p className="mt-1 text-sm text-gray-500">
+            {reviews.length} {reviews.length === 1 ? 'review' : 'reviews'}
+          </p>
+        </div>
+        <div className="flex-1 w-full space-y-1">
+          {[5, 4, 3, 2, 1].map((star) => {
+            const count = summary.counts[star - 1];
+            const percent = reviews.length ? (count / reviews.length) * 100 : 0;
+            return (
+              <div key={star} className="flex items-center gap-3 text-sm text-gray-600">
+                <span className="w-8">{star} ★</span>
+                <div className="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden">
+                  <div className="h-full bg-yellow-400" style={{ width: `${percent}%` }} />
+                </div>
+                <span className="w-6 text-right">{count}</span>
+              </div>
+            );
+          })}
         </div>
       </div>
 
@@ -173,16 +239,26 @@ const ReviewSection: React.FC = () => {
       </button>
 
       {showModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-md p-6 relative">
-            <button 
+        <div
+          className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
+          onClick={() => setShowModal(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="review-dialog-title"
+            className="bg-white rounded-xl shadow-xl w-full max-w-md p-6 relative"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
               onClick={() => setShowModal(false)}
+              aria-label="Close review form"
               className="absolute top-4 right-4 text-gray-500 hover:text-gray-700"
             >
               <FaTimes className="text-xl" />
             </button>
             
-            <h3 className="text-2xl font-bold text-gray-800 mb-6">Share Your Experience</h3>
+            <h3 id="review-dialog-title" className="text-2xl font-bold text-gray-800 mb-6">Share Your Experience</h3>
             
             <div className="space-y-4">
               <div>
@@ -194,8 +270,11 @@ const ReviewSection: React.FC = () => {
                   onChange={handleInputChange}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition"
                   placeholder="Enter your name"
+                  aria-invalid={!!errors.name}
+                  autoFocus
                   required
                 />
+                {errors.name && <p className="mt-1 text-sm text-red-600">{errors.name}</p>}
               </div>
               
               <div>
@@ -220,7 +299,9 @@ const ReviewSection: React.FC = () => {
                       onClick={() => handleRatingChange(star)}
                       onMouseEnter={() => setHoverRating(star)}
                       onMouseLeave={() => setHoverRating(0)}
-                      className="text-2xl focus:outline-none"
+                      aria-label={`Rate ${star} out of 5`}
+                      aria-pressed={newReview.rating === star}
+                      className="text-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400 rounded"
                     >
                       {star <= (hoverRating || newReview.rating) ? (
                         <FaStar className="text-yellow-400" />
@@ -230,18 +311,27 @@ const ReviewSection: React.FC = () => {
                     </button>
                   ))}
                 </div>
+                {errors.rating && <p className="mt-1 text-sm text-red-600">{errors.rating}</p>}
               </div>
-              
+
               <div>
                 <label className="block text-gray-700 mb-2">Your Review*</label>
                 <textarea
                   name="comment"
                   value={newReview.comment}
                   onChange={handleInputChange}
+                  maxLength={MAX_COMMENT_LENGTH}
+                  aria-invalid={!!errors.comment}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition min-h-[120px]"
                   placeholder="Share your experience..."
                   required
                 />
+                <div className="flex justify-between mt-1 text-sm">
+                  <span className="text-red-600">{errors.comment}</span>
+                  <span className="text-gray-400">
+                    {newReview.comment.length}/{MAX_COMMENT_LENGTH}
+                  </span>
+                </div>
               </div>
               
               <button
