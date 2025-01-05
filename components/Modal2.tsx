@@ -1,6 +1,7 @@
 "use client";
-import React, { useEffect } from "react";
+import React from "react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, Cell } from "recharts";
+import { useEscapeKey } from "@/lib/hooks/useEscapeKey";
 
 interface ResearchInsightsModalProps {
   isOpen: boolean;
@@ -40,14 +41,7 @@ const growthPercent = ((lastTotal - firstTotal) / firstTotal) * 100;
 
 const ResearchInsightsModal: React.FC<ResearchInsightsModalProps> = ({ isOpen, onClose }) => {
   // Close on Escape while the modal is open
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isOpen, onClose]);
+  useEscapeKey(onClose, isOpen);
 
   if (!isOpen) return null;
 
