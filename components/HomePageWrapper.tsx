@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import AuthModal from '@/components/auth/LoginModal';
+import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
+import { useLockBodyScroll } from '@/lib/hooks/useLockBodyScroll';
 
 interface HomePageWrapperProps {
   children: React.ReactNode;
@@ -34,21 +36,8 @@ export default function HomePageWrapper({ children }: HomePageWrapperProps) {
   }, [searchParams, isMounted]);
 
   // While the login modal is open: close on Escape and stop the page behind it from scrolling
-  useEffect(() => {
-    if (!showLoginModal) return;
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeLoginModal();
-    };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', onKeyDown);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [showLoginModal, closeLoginModal]);
+  useEscapeKey(closeLoginModal, showLoginModal);
+  useLockBodyScroll(showLoginModal);
 
   // Don't render anything until mounted to prevent hydration mismatch
   if (!isMounted) {
