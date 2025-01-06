@@ -1,8 +1,6 @@
 "use client";
 import React, { useMemo, useState } from "react";
-
-const formatINR = (value: number): string =>
-  `₹${Math.round(value).toLocaleString("en-IN")}`;
+import { formatINR } from "@/lib/format";
 
 interface SliderFieldProps {
   id: string;
