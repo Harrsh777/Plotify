@@ -1,6 +1,7 @@
 "use client";
 import React, { useMemo, useState } from "react";
 import { formatINR } from "@/lib/format";
+import { calculateEmi } from "@/lib/emi";
 
 interface SliderFieldProps {
   id: string;
@@ -61,20 +62,10 @@ const EMICalculator: React.FC = () => {
   const [interestRate, setInterestRate] = useState<number>(6.5);
   const [loanTenure, setLoanTenure] = useState<number>(5);
 
-  const { emi, totalInterest, totalAmount, principalShare } = useMemo(() => {
-    const monthlyRate = interestRate / 12 / 100;
-    const tenureMonths = loanTenure * 12;
-    const growth = Math.pow(1 + monthlyRate, tenureMonths);
-    const monthlyPayment = (loanAmount * monthlyRate * growth) / (growth - 1);
-    const interest = monthlyPayment * tenureMonths - loanAmount;
-
-    return {
-      emi: monthlyPayment,
-      totalInterest: interest,
-      totalAmount: loanAmount + interest,
-      principalShare: (loanAmount / (loanAmount + interest)) * 100,
-    };
-  }, [loanAmount, interestRate, loanTenure]);
+  const { emi, totalInterest, totalAmount, principalShare } = useMemo(
+    () => calculateEmi(loanAmount, interestRate, loanTenure),
+    [loanAmount, interestRate, loanTenure]
+  );
 
   return (
     <div className="p-6 bg-white rounded-2xl shadow-lg w-full max-w-lg mx-auto">
