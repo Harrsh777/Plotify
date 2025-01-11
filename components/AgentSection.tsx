@@ -1,11 +1,28 @@
 import React from 'react';
 
-const agents = [
+type SocialPlatform = 'twitter' | 'facebook' | 'linkedin';
+
+interface Agent {
+  name: string;
+  role: string;
+  image: string;
+  bio: string;
+  social: Record<SocialPlatform, string>;
+}
+
+// Icon files and accessible labels for each social platform
+const SOCIAL_ICONS: Record<SocialPlatform, { label: string; icon: string }> = {
+  twitter: { label: 'Twitter', icon: '/images/twitter.png' },
+  facebook: { label: 'Facebook', icon: '/images/instagram.png' },
+  linkedin: { label: 'LinkedIn', icon: '/images/google.png' },
+};
+
+const agents: Agent[] = [
   {
     name: "Kamil Pathan",
     role: "Agent",
     image: "/images/kamil.JPG",
-    bio: "Meet our expert agent,Kamil, dedicated to finding your dream home with personalized service and local knowledge.",
+    bio: "Meet our expert agent, Kamil, dedicated to finding your dream home with personalized service and local knowledge.",
     social: {
       twitter: "#",
       facebook: "#",
@@ -38,39 +55,46 @@ const agents = [
 
 const MeetOurAgentsSection = () => {
   return (
-    <section className="py-16">
+    <section className="py-16 px-4" aria-labelledby="agents-heading">
       <div className="text-center mb-12">
-        <h2 className="text-3xl font-bold">Meet Our Agents</h2>
-        <p className="text-gray-600">Flatpur connects you with top agents who provide personalized assistance for all your real estate needs</p>
+        <h2 id="agents-heading" className="text-3xl font-bold">Meet Our Agents</h2>
+        <p className="mt-2 text-gray-600 max-w-2xl mx-auto">
+          Plotify connects you with top agents who provide personalized assistance for all your real estate needs
+        </p>
       </div>
 
-      <div className="flex justify-center space-x-6">
-        {agents.map((agent, index) => (
-          <div key={index} className="text-center">
-            <div className="mb-4">
-              <img
-                src={agent.image}
-                alt={agent.name}
-                className="w-40 h-40 object-cover rounded-full mx-auto"
-                width={100} // Set the width of the image
-                height={180}
-              />
-            </div>
+      {/* Stacks on mobile, three columns on larger screens */}
+      <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-3">
+        {agents.map((agent) => (
+          <article
+            key={agent.name}
+            className="rounded-2xl bg-white p-6 text-center shadow-sm transition-shadow duration-300 hover:shadow-lg"
+          >
+            <img
+              src={agent.image}
+              alt={`Portrait of ${agent.name}`}
+              className="mx-auto mb-4 h-40 w-40 rounded-full object-cover"
+              width={160}
+              height={160}
+              loading="lazy"
+            />
             <h3 className="font-bold">{agent.name}</h3>
             <p className="text-gray-500">{agent.role}</p>
-            <p className="text-gray-600 mt-2">{agent.bio}</p>
+            <p className="mt-2 text-gray-600">{agent.bio}</p>
+
             <div className="mt-4 flex justify-center space-x-4">
-              <a href={agent.social.twitter}>
-                <img src="/images/twitter.png" alt="Twitter" className="w-6 h-6" />
-              </a>
-              <a href={agent.social.facebook}>
-                <img src="/images/instagram.png" alt="Facebook" className="w-6 h-6" />
-              </a>
-              <a href={agent.social.linkedin}>
-                <img src="/images/google.png" alt="LinkedIn" className="w-6 h-6" />
-              </a>
+              {(Object.keys(SOCIAL_ICONS) as SocialPlatform[]).map((platform) => (
+                <a
+                  key={platform}
+                  href={agent.social[platform]}
+                  aria-label={`${agent.name} on ${SOCIAL_ICONS[platform].label}`}
+                  className="opacity-70 transition-opacity hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
+                >
+                  <img src={SOCIAL_ICONS[platform].icon} alt="" className="w-6 h-6" />
+                </a>
+              ))}
             </div>
-          </div>
+          </article>
         ))}
       </div>
     </section>
