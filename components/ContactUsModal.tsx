@@ -1,45 +1,30 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
+import { CONTACT } from '@/lib/constants/contact';
+import { useCopyToClipboard } from '@/lib/hooks/useCopyToClipboard';
+import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
 
 interface ContactUsModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-const CONTACT_EMAIL = 'hello@letstalk.com';
-const CONTACT_PHONE_DISPLAY = '+91 8004959778';
-const CONTACT_PHONE_HREF = 'tel:+918004959778';
-
 const ContactUsModal: React.FC<ContactUsModalProps> = ({ isOpen, onClose }) => {
-  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const { status: copyState, copy, reset } = useCopyToClipboard();
 
   // Close on Escape while the modal is open
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
+  useEscapeKey(onClose, isOpen);
 
   // Reset the copy feedback whenever the modal is reopened
   useEffect(() => {
-    if (isOpen) setCopyState('idle');
-  }, [isOpen]);
+    if (isOpen) reset();
+  }, [isOpen, reset]);
 
   if (!isOpen) return null;
 
-  const handleCopyEmail = async () => {
-    try {
-      await navigator.clipboard.writeText(CONTACT_EMAIL);
-      setCopyState('copied');
-    } catch (error) {
-      setCopyState('failed');
-    }
-    // Return the button to its normal label after a short delay
-    setTimeout(() => setCopyState('idle'), 2500);
+  const handleCopyEmail = () => {
+    copy(CONTACT.email);
   };
 
   const copyLabel =
@@ -90,15 +75,15 @@ const ContactUsModal: React.FC<ContactUsModalProps> = ({ isOpen, onClose }) => {
 
           <div className="text-left mb-6">
             <p className="text-gray-800 font-bold">PHONE</p>
-            <a href={CONTACT_PHONE_HREF} className="font-bold text-gray-800 hover:underline">
-              {CONTACT_PHONE_DISPLAY}
+            <a href={CONTACT.phoneHref} className="font-bold text-gray-800 hover:underline">
+              {CONTACT.phoneDisplay}
             </a>
           </div>
 
           <div className="text-left mb-6">
             <p className="text-gray-600 font-bold">E-MAIL</p>
-            <a href={`mailto:${CONTACT_EMAIL}`} className="font-bold text-gray-800 hover:underline">
-              {CONTACT_EMAIL}
+            <a href={`mailto:${CONTACT.email}`} className="font-bold text-gray-800 hover:underline">
+              {CONTACT.email}
             </a>
           </div>
 
