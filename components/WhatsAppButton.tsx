@@ -1,6 +1,7 @@
 "use client";
 import React, { useState } from "react";
 import { FaWhatsapp } from "react-icons/fa";
+import { CONTACT } from "@/lib/constants/contact";
 
 interface WhatsAppButtonProps {
   bottom?: string; // Allows passing a custom bottom position
@@ -9,7 +10,6 @@ interface WhatsAppButtonProps {
   message?: string; // Pre-filled chat message
 }
 
-const DEFAULT_PHONE = "+918004959778";
 const DEFAULT_MESSAGE = "Hi! I'm interested in a property I saw on Plotify.";
 
 // wa.me expects digits only (no "+", spaces or dashes)
@@ -18,7 +18,7 @@ const sanitizePhone = (value: string): string => value.replace(/\D/g, "");
 const WhatsAppButton: React.FC<WhatsAppButtonProps> = ({
   bottom = "135px", // Default bottom position
   right = "20px", // Default right position
-  phoneNumber = DEFAULT_PHONE,
+  phoneNumber = CONTACT.phoneE164,
   message = DEFAULT_MESSAGE,
 }) => {
   const [showTooltip, setShowTooltip] = useState(false);
