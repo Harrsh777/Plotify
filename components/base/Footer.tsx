@@ -8,6 +8,7 @@ import {
 import { RiBuilding2Line } from "react-icons/ri";
 import { motion } from "framer-motion";
 import Link from "next/link";
+import { CONTACT } from "@/lib/constants/contact";
 
 const SOCIAL_LINKS = [
   { icon: <FiInstagram size={18} />, url: "#", name: "Instagram" },
@@ -189,10 +190,10 @@ const Footer: React.FC = () => {
               >
                 <FiPhone className="text-gray-500 mr-3" aria-hidden="true" />
                 <a
-                  href="tel:+919876543210"
+                  href={CONTACT.phoneHref}
                   className="text-gray-400 text-sm hover:text-blue-400 transition-colors"
                 >
-                  +91 98765 43210
+                  {CONTACT.phoneDisplay}
                 </a>
               </motion.li>
               <motion.li
@@ -201,10 +202,10 @@ const Footer: React.FC = () => {
               >
                 <FiMail className="text-gray-500 mr-3" aria-hidden="true" />
                 <a
-                  href="mailto:contact@Plotify.com"
+                  href={`mailto:${CONTACT.email}`}
                   className="text-gray-400 text-sm hover:text-blue-400 transition-colors"
                 >
-                  contact@Plotify.com
+                  {CONTACT.email}
                 </a>
               </motion.li>
             </ul>
