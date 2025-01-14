@@ -1,88 +1,69 @@
 "use client";
-import React from "react";
+import React, { useState } from "react";
 import { FaUserTie, FaHeadset, FaDollarSign, FaBuilding } from "react-icons/fa"; // Example icons
 
+const FEATURES = [
+  {
+    icon: <FaUserTie size={32} color="black" />,
+    title: "Expert Advisor",
+    description:
+      "Experienced property consultants guide you in finding the perfect home or investment.",
+  },
+  {
+    icon: <FaHeadset size={32} color="black" />,
+    title: "Effective Support",
+    description: "Prompt assistance for all your real estate queries and concerns.",
+  },
+  {
+    icon: <FaDollarSign size={32} color="black" />,
+    title: "Low Fees",
+    description: "Competitive service fees to ensure maximum value for your investment",
+  },
+  {
+    icon: <FaBuilding size={32} color="black" />,
+    title: "Loan Facility",
+    description: "Access flexible home loan options tailored to your financial needs",
+  },
+];
+
 const ClientSection: React.FC = () => {
+  const [callbackRequested, setCallbackRequested] = useState(false);
+
   return (
-    <div
-      style={{
-        display: "flex",
-        justifyContent: "center",
-        padding: "3cm 2cm",
-        backgroundColor: "#f9f9f9", // Optional background to match the look
-      }}
-    >
+    <section className="flex flex-col items-center gap-10 bg-[#f9f9f9] px-6 py-16 md:px-12 lg:flex-row lg:items-start lg:px-[2cm] lg:py-[3cm]">
       {/* Left Side */}
-      <div style={{ width: "40%", paddingRight: "40px" }}>
-        <h2
-          style={{
-            fontSize: "48px", // Increased font size
-            fontWeight: "bold",
-            marginBottom: "10px",
-            lineHeight: "1.2",
-          }}
-        >
+      <div className="w-full lg:w-2/5 lg:pr-10">
+        <h2 className="mb-2.5 text-3xl font-bold leading-tight md:text-5xl">
           15k+ clients base & growing.
         </h2>
-        <p
-          style={{
-            fontSize: "20px", // Increased font size
-            color: "#666",
-            marginBottom: "30px",
-          }}
-        >
+        <p className="mb-8 text-lg text-gray-500 md:text-xl">
           Your success is our mission. As business advisors, we offer expert
           guidance, unlocking your potential for growth and profitability.
         </p>
+
         {/* Request a Callback Button */}
         <button
-          style={{
-            padding: "12px 30px",
-            backgroundColor: "Green",
-            color: "white",
-            border: "none",
-            borderRadius: "5px",
-            cursor: "pointer",
-            fontSize: "18px", // Increased button font size
-          }}
-          onClick={() => alert("Callback request sent! We will contact you soon.")} // Simulating a working button
+          type="button"
+          disabled={callbackRequested}
+          onClick={() => setCallbackRequested(true)} // Simulating a working button
+          className="rounded-md bg-green-600 px-8 py-3 text-lg text-white transition-colors hover:bg-green-700 disabled:cursor-default disabled:bg-green-800"
         >
-          Request a Callback →
+          {callbackRequested ? "Request received ✓" : "Request a Callback →"}
         </button>
+        {callbackRequested && (
+          <p role="status" className="mt-3 text-sm text-green-700">
+            Callback request sent! We will contact you soon.
+          </p>
+        )}
       </div>
 
       {/* Right Side (Features) */}
-      <div
-        style={{
-          width: "60%",
-          display: "flex",
-          flexWrap: "wrap",
-          gap: "30px",
-          alignItems: "flex-start",
-        }}
-      >
-        <FeatureBox
-          icon={<FaUserTie size={32} color="black" />}
-          title="Expert Advisor"
-          description="Experienced property consultants guide you in finding the perfect home or investment."
-        />
-        <FeatureBox
-          icon={<FaHeadset size={32} color="black" />}
-          title="Effective Support"
-          description="Prompt assistance for all your real estate queries and concerns."
-        />
-        <FeatureBox
-          icon={<FaDollarSign size={32} color="black" />}
-          title="Low Fees"
-          description="Competitive service fees to ensure maximum value for your investment"
-        />
-        <FeatureBox
-          icon={<FaBuilding size={32} color="black" />}
-          title="Loan Facility"
-          description="Access flexible home loan options tailored to your financial needs"
-        />
+      <div className="grid w-full grid-cols-1 gap-8 sm:grid-cols-2 lg:w-3/5">
+        {FEATURES.map((feature) => (
+          <FeatureBox key={feature.title} {...feature} />
+        ))}
       </div>
-    </div>
+    </section>
   );
 };
 
@@ -94,18 +75,10 @@ interface FeatureBoxProps {
 
 const FeatureBox: React.FC<FeatureBoxProps> = ({ icon, title, description }) => {
   return (
-    <div style={{ width: "45%" }}>
-      <div style={{ marginBottom: "10px" }}>{icon}</div> {/* Icon above the title */}
-      <h3
-        style={{
-          fontSize: "22px", // Slightly increased the title font size
-          fontWeight: "bold",
-          marginBottom: "10px",
-        }}
-      >
-        {title}
-      </h3>
-      <p style={{ fontSize: "18px", color: "#666" }}>{description}</p>
+    <div>
+      <div className="mb-2.5">{icon}</div> {/* Icon above the title */}
+      <h3 className="mb-2.5 text-[22px] font-bold">{title}</h3>
+      <p className="text-lg text-gray-500">{description}</p>
     </div>
   );
 };
