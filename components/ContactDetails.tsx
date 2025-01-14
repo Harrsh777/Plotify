@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import styled, { keyframes } from 'styled-components';
+import { CONTACT } from '@/lib/constants/contact';
 
 const fadeIn = keyframes`
   from { opacity: 0; transform: translateY(20px); }
@@ -173,9 +174,6 @@ const ContactButton = styled.a`
   }
 `;
 
-const CONTACT_EMAIL = 'contact@Plotify.com';
-const MAP_QUERY = 'Jajmau, Kanpur';
-
 // One entry per card, so the markup below isn't repeated three times
 const CONTACT_CARDS = [
   {
@@ -184,25 +182,25 @@ const CONTACT_CARDS = [
     primary: '(+91) 80049 59778',
     description: "We're here for you! Call us anytime to discuss your real estate needs or inquiries.",
     cta: 'Call Now',
-    href: 'tel:+918004959778',
+    href: CONTACT.phoneHref,
     delay: '0.1s',
   },
   {
     icon: '✉️',
     heading: 'Email Us',
-    primary: CONTACT_EMAIL,
+    primary: CONTACT.email,
     description: 'Have questions? Email us anytime, and our team will respond promptly to assist you.',
     cta: 'Send Email',
-    href: `mailto:${CONTACT_EMAIL}`,
+    href: `mailto:${CONTACT.email}`,
     delay: '0.2s',
   },
   {
     icon: '📍',
     heading: 'Visit Us',
-    primary: 'Jajmau, Kanpur',
+    primary: CONTACT.address,
     description: 'Come visit us at Plotify! Our friendly team is ready to help you find your dream property.',
     cta: 'Get Directions',
-    href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(MAP_QUERY)}`,
+    href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(CONTACT.mapQuery)}`,
     delay: '0.3s',
   },
 ];
@@ -252,7 +250,7 @@ const ContactSection: React.FC = () => {
       <MapContainer id="map">
         <MapIframe
           title="Map showing our office in Jajmau, Kanpur"
-          src={`https://www.google.com/maps?q=${encodeURIComponent(MAP_QUERY)}&output=embed`}
+          src={`https://www.google.com/maps?q=${encodeURIComponent(CONTACT.mapQuery)}&output=embed`}
           allowFullScreen
           loading="lazy"
           referrerPolicy="no-referrer-when-downgrade"
