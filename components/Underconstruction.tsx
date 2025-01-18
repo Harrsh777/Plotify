@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import HomeCard from "@/components/common/HomeCard";
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { FaHardHat } from "react-icons/fa";
+import { useVisibleCount } from "@/lib/hooks/useVisibleCount";
 
 type Home = {
   id: string;
@@ -23,29 +24,10 @@ export default function UnderConstructionProjects({
   underConstructionHomes
 }: UnderConstructionProjectsProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [visibleHomes, setVisibleHomes] = useState(4);
+  const visibleHomes = useVisibleCount();
   const [isHovered, setIsHovered] = useState(false);
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
   const totalHomes = underConstructionHomes.length;
-
-  useEffect(() => {
-    const updateVisibleHomes = () => {
-      if (window.innerWidth < 640) {
-        setVisibleHomes(1);
-      } else if (window.innerWidth < 768) {
-        setVisibleHomes(2);
-      } else if (window.innerWidth < 1024) {
-        setVisibleHomes(3);
-      } else {
-        setVisibleHomes(4);
-      }
-    };
-
-    updateVisibleHomes();
-    window.addEventListener("resize", updateVisibleHomes);
-
-    return () => window.removeEventListener("resize", updateVisibleHomes);
-  }, []);
 
   const maxIndex = Math.max(totalHomes - visibleHomes, 0);
   const totalPages = Math.max(Math.ceil(totalHomes / visibleHomes), 1);
