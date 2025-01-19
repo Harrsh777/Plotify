@@ -1,9 +1,10 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import HomeCard from "@/components/common/HomeCard";
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { FaHardHat } from "react-icons/fa";
 import { useVisibleCount } from "@/lib/hooks/useVisibleCount";
+import { useCarouselIndex } from "@/lib/hooks/useCarouselIndex";
 
 type Home = {
   id: string;
@@ -23,42 +24,22 @@ interface UnderConstructionProjectsProps {
 export default function UnderConstructionProjects({
   underConstructionHomes
 }: UnderConstructionProjectsProps) {
-  const [currentIndex, setCurrentIndex] = useState(0);
   const visibleHomes = useVisibleCount();
   const [isHovered, setIsHovered] = useState(false);
-  const [touchStartX, setTouchStartX] = useState<number | null>(null);
   const totalHomes = underConstructionHomes.length;
 
-  const maxIndex = Math.max(totalHomes - visibleHomes, 0);
-  const totalPages = Math.max(Math.ceil(totalHomes / visibleHomes), 1);
-  const activePage = Math.min(Math.floor(currentIndex / visibleHomes), totalPages - 1);
-
-  // Keep the index valid when the viewport (and visibleHomes) changes
-  useEffect(() => {
-    setCurrentIndex((prev) => Math.min(prev, maxIndex));
-  }, [maxIndex]);
-
-  const goTo = (index: number) => {
-    setCurrentIndex(Math.min(Math.max(index, 0), maxIndex));
-  };
-
-  const handleNext = () => goTo(currentIndex + 1);
-  const handlePrev = () => goTo(currentIndex - 1);
-
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    if (touchStartX === null) return;
-    const deltaX = e.changedTouches[0].clientX - touchStartX;
-    if (Math.abs(deltaX) > 50) {
-      if (deltaX < 0) handleNext();
-      else handlePrev();
-    }
-    setTouchStartX(null);
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "ArrowRight") handleNext();
-    if (e.key === "ArrowLeft") handlePrev();
-  };
+  const {
+    currentIndex,
+    maxIndex,
+    totalPages,
+    activePage,
+    goTo,
+    next: handleNext,
+    prev: handlePrev,
+    onKeyDown: handleKeyDown,
+    onTouchStart,
+    onTouchEnd: handleTouchEnd,
+  } = useCarouselIndex(totalHomes, visibleHomes);
 
   return (
     <section className="relative py-16 px-4 sm:px-6 lg:px-8 bg-gray-50">
@@ -90,7 +71,7 @@ export default function UnderConstructionProjects({
           aria-roledescription="carousel"
           aria-label="Under construction projects"
           onKeyDown={handleKeyDown}
-          onTouchStart={(e) => setTouchStartX(e.touches[0].clientX)}
+          onTouchStart={onTouchStart}
           onTouchEnd={handleTouchEnd}
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
