@@ -1,8 +1,9 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import HomeCard from "@/components/common/HomeCard";
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { useVisibleCount } from "@/lib/hooks/useVisibleCount";
+import { useCarouselIndex } from "@/lib/hooks/useCarouselIndex";
 
 type Home = {
   id: string;
@@ -20,45 +21,22 @@ interface TrendingPropertiesProps {
 }
 
 export default function TrendingProperties({ trendingHomes }: TrendingPropertiesProps) {
-  const [currentIndex, setCurrentIndex] = useState(0);
   const visibleHomes = useVisibleCount();
   const [isHovered, setIsHovered] = useState(false);
   const totalHomes = trendingHomes.length;
 
-  // Calculate the maximum possible index
-  const maxIndex = Math.max(totalHomes - visibleHomes, 0);
-  const totalPages = Math.max(Math.ceil(totalHomes / visibleHomes), 1);
-  const activePage = Math.min(Math.floor(currentIndex / visibleHomes), totalPages - 1);
-
-  // Keep the index valid when the viewport (and visibleHomes) changes
-  useEffect(() => {
-    setCurrentIndex((prev) => Math.min(prev, maxIndex));
-  }, [maxIndex]);
-
-  const goTo = (index: number) => {
-    setCurrentIndex(Math.min(Math.max(index, 0), maxIndex));
-  };
-
-  const handleNext = () => goTo(currentIndex + 1);
-  const handlePrev = () => goTo(currentIndex - 1);
-
-  // Touch swipe support
-  const [touchStartX, setTouchStartX] = useState<number | null>(null);
-
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    if (touchStartX === null) return;
-    const deltaX = e.changedTouches[0].clientX - touchStartX;
-    if (Math.abs(deltaX) > 50) {
-      if (deltaX < 0) handleNext();
-      else handlePrev();
-    }
-    setTouchStartX(null);
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "ArrowRight") handleNext();
-    if (e.key === "ArrowLeft") handlePrev();
-  };
+  const {
+    currentIndex,
+    maxIndex,
+    totalPages,
+    activePage,
+    goTo,
+    next: handleNext,
+    prev: handlePrev,
+    onKeyDown: handleKeyDown,
+    onTouchStart,
+    onTouchEnd: handleTouchEnd,
+  } = useCarouselIndex(totalHomes, visibleHomes);
 
   if (totalHomes === 0) {
     return (
@@ -87,7 +65,7 @@ export default function TrendingProperties({ trendingHomes }: TrendingProperties
           aria-roledescription="carousel"
           aria-label="Recommended properties"
           onKeyDown={handleKeyDown}
-          onTouchStart={(e) => setTouchStartX(e.touches[0].clientX)}
+          onTouchStart={onTouchStart}
           onTouchEnd={handleTouchEnd}
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
