@@ -3,6 +3,31 @@
 import Image from "next/image";
 import { useState } from "react";
 
+const TAGS = ["Cleanliness", "Verified", "Trusted", "Luxury"];
+
+const FAQS = [
+  {
+    q: "Can I list my property?",
+    a: "Yes, we assist with pricing, exposure and verified buyers.",
+  },
+  {
+    q: "Are listings verified?",
+    a: "All listings go through identity and quality checks.",
+  },
+  {
+    q: "Do you offer agent support?",
+    a: "Dedicated agents assist end-to-end.",
+  },
+];
+
+const FEATURED_PROPERTY = {
+  name: "Sunny Meadows Estate",
+  beds: 4,
+  baths: 2,
+  area: 2500,
+  price: 10000,
+};
+
 export default function HomeHeroSection() {
   const [openFAQ, setOpenFAQ] = useState<number | null>(null);
   const [showInfo, setShowInfo] = useState(false);
@@ -30,37 +55,45 @@ export default function HomeHeroSection() {
               </h1>
 
               {/* TAGS */}
-              <div className="flex flex-wrap gap-3 mt-6">
-                {["Cleanliness", "Verified", "Trusted", "Luxury"].map((tag) => (
-                  <span
+              <ul className="flex flex-wrap gap-3 mt-6">
+                {TAGS.map((tag) => (
+                  <li
                     key={tag}
                     className="text-sm px-4 py-1.5 rounded-full bg-gray-100 text-gray-700"
                   >
                     {tag}
-                  </span>
+                  </li>
                 ))}
-              </div>
+              </ul>
 
               {/* INFO BAR */}
               <div className="bg-gray-50 rounded-xl px-5 py-4 mt-8">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-4">
                   <span className="text-sm text-gray-600">
                     Some listings may include auto-translated details
                   </span>
 
                   <button
+                    type="button"
                     onClick={() => setShowInfo(!showInfo)}
-                    className="flex items-center gap-2 text-sm font-medium text-gray-900"
+                    aria-expanded={showInfo}
+                    aria-controls="translation-info"
+                    className="flex shrink-0 items-center gap-2 text-sm font-medium text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 rounded"
                   >
                     {showInfo ? "Hide" : "Show more"}
-                    <span className="w-6 h-6 flex items-center justify-center rounded-full bg-black text-white text-xs">
+                    <span
+                      aria-hidden="true"
+                      className={`w-6 h-6 flex items-center justify-center rounded-full bg-black text-white text-xs transition-transform duration-200 ${
+                        showInfo ? "rotate-90" : ""
+                      }`}
+                    >
                       →
                     </span>
                   </button>
                 </div>
 
                 {showInfo && (
-                  <p className="text-sm text-gray-600 mt-4 leading-relaxed max-w-xl">
+                  <p id="translation-info" className="text-sm text-gray-600 mt-4 leading-relaxed max-w-xl">
                     Translation is provided for convenience. Please verify
                     important details directly with the listing agent.
                   </p>
@@ -70,43 +103,38 @@ export default function HomeHeroSection() {
 
             {/* FAQ — DROPDOWN SAFE */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mt-14">
-              {[
-                {
-                  q: "Can I list my property?",
-                  a: "Yes, we assist with pricing, exposure and verified buyers.",
-                },
-                {
-                  q: "Are listings verified?",
-                  a: "All listings go through identity and quality checks.",
-                },
-                {
-                  q: "Do you offer agent support?",
-                  a: "Dedicated agents assist end-to-end.",
-                },
-              ].map((item, i) => (
-                <div
-                  key={i}
-                  className="border border-gray-200 rounded-2xl p-5"
-                >
-                  <button
-                    onClick={() => setOpenFAQ(openFAQ === i ? null : i)}
-                    className="flex w-full items-center justify-between text-left"
+              {FAQS.map((item, i) => {
+                const isOpen = openFAQ === i;
+                return (
+                  <div
+                    key={item.q}
+                    className={`border rounded-2xl p-5 transition-colors ${
+                      isOpen ? "border-gray-400" : "border-gray-200"
+                    }`}
                   >
                     <h3 className="text-sm font-semibold text-gray-900">
-                      {item.q}
+                      <button
+                        type="button"
+                        onClick={() => setOpenFAQ(isOpen ? null : i)}
+                        aria-expanded={isOpen}
+                        aria-controls={`faq-panel-${i}`}
+                        className="flex w-full items-center justify-between text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 rounded"
+                      >
+                        {item.q}
+                        <span aria-hidden="true" className="ml-2 text-lg text-gray-500">
+                          {isOpen ? "−" : "+"}
+                        </span>
+                      </button>
                     </h3>
-                    <span className="text-lg text-gray-500">
-                      {openFAQ === i ? "−" : "+"}
-                    </span>
-                  </button>
 
-                  {openFAQ === i && (
-                    <p className="text-sm text-gray-600 mt-3 leading-relaxed">
-                      {item.a}
-                    </p>
-                  )}
-                </div>
-              ))}
+                    {isOpen && (
+                      <p id={`faq-panel-${i}`} className="text-sm text-gray-600 mt-3 leading-relaxed">
+                        {item.a}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
 
@@ -134,24 +162,30 @@ export default function HomeHeroSection() {
             </div>
 
             {/* OVERLAY CARD — DOES NOT AFFECT IMAGE */}
-            <div className="absolute bottom-6 left-6 right-6 bg-white rounded-2xl p-5 shadow-lg flex items-center justify-between">
+            <div className="absolute bottom-6 left-6 right-6 bg-white rounded-2xl p-5 shadow-lg flex items-center justify-between gap-4">
               <div>
                 <h4 className="font-semibold text-gray-900">
-                  Sunny Meadows Estate
+                  {FEATURED_PROPERTY.name}
                 </h4>
-                <div className="flex items-center gap-5 text-sm text-gray-600 mt-2">
-                  <span>🛏 4 Beds</span>
-                  <span>🛁 2 Baths</span>
-                  <span>📐 2500 sqft</span>
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-gray-600 mt-2">
+                  <span>🛏 {FEATURED_PROPERTY.beds} Beds</span>
+                  <span>🛁 {FEATURED_PROPERTY.baths} Baths</span>
+                  <span>📐 {FEATURED_PROPERTY.area.toLocaleString("en-US")} sqft</span>
                 </div>
                 <p className="font-semibold text-gray-900 mt-3 text-lg">
-                  $10,000
+                  ${FEATURED_PROPERTY.price.toLocaleString("en-US")}
                 </p>
               </div>
 
-              <button className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-gray-900 text-white text-sm hover:bg-black transition">
+              <button
+                type="button"
+                className="flex shrink-0 items-center gap-2 px-5 py-2.5 rounded-full bg-gray-900 text-white text-sm hover:bg-black transition focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2"
+              >
                 Show more
-                <span className="w-6 h-6 flex items-center justify-center rounded-full bg-white text-gray-900 text-xs">
+                <span
+                  aria-hidden="true"
+                  className="w-6 h-6 flex items-center justify-center rounded-full bg-white text-gray-900 text-xs"
+                >
                   →
                 </span>
               </button>
