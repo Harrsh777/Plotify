@@ -5,20 +5,10 @@ import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { FaHardHat } from "react-icons/fa";
 import { useVisibleCount } from "@/lib/hooks/useVisibleCount";
 import { useCarouselIndex } from "@/lib/hooks/useCarouselIndex";
-
-type Home = {
-  id: string;
-  images: string[];
-  title: string;
-  country: string;
-  city: string;
-  price: string | number;
-  completionDate?: string;
-  progress?: number;
-};
+import type { UnderConstructionHome } from "@/lib/types/home";
 
 interface UnderConstructionProjectsProps {
-  underConstructionHomes: Home[];
+  underConstructionHomes: UnderConstructionHome[];
 }
 
 export default function UnderConstructionProjects({
