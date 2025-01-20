@@ -19,12 +19,13 @@ interface UnderConstructionProjectsProps {
   underConstructionHomes: Home[];
 }
 
-export default function UnderConstructionProjects({ 
-  underConstructionHomes 
+export default function UnderConstructionProjects({
+  underConstructionHomes
 }: UnderConstructionProjectsProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [visibleHomes, setVisibleHomes] = useState(4);
   const [isHovered, setIsHovered] = useState(false);
+  const [touchStartX, setTouchStartX] = useState<number | null>(null);
   const totalHomes = underConstructionHomes.length;
 
   useEffect(() => {
@@ -46,22 +47,43 @@ export default function UnderConstructionProjects({
     return () => window.removeEventListener("resize", updateVisibleHomes);
   }, []);
 
-  const handleNext = () => {
-    setCurrentIndex((prev) => Math.min(prev + 1, totalHomes - visibleHomes));
-  };
-
-  const handlePrev = () => {
-    setCurrentIndex((prev) => Math.max(prev - 1, 0));
-  };
-
   const maxIndex = Math.max(totalHomes - visibleHomes, 0);
+  const totalPages = Math.max(Math.ceil(totalHomes / visibleHomes), 1);
+  const activePage = Math.min(Math.floor(currentIndex / visibleHomes), totalPages - 1);
+
+  // Keep the index valid when the viewport (and visibleHomes) changes
+  useEffect(() => {
+    setCurrentIndex((prev) => Math.min(prev, maxIndex));
+  }, [maxIndex]);
+
+  const goTo = (index: number) => {
+    setCurrentIndex(Math.min(Math.max(index, 0), maxIndex));
+  };
+
+  const handleNext = () => goTo(currentIndex + 1);
+  const handlePrev = () => goTo(currentIndex - 1);
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartX === null) return;
+    const deltaX = e.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(deltaX) > 50) {
+      if (deltaX < 0) handleNext();
+      else handlePrev();
+    }
+    setTouchStartX(null);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowRight") handleNext();
+    if (e.key === "ArrowLeft") handlePrev();
+  };
 
   return (
     <section className="relative py-16 px-4 sm:px-6 lg:px-8 bg-gray-50">
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-12">
           <div className="inline-flex items-center justify-center mb-4">
-            <FaHardHat className="text-yellow-500 text-3xl mr-3" />
+            <FaHardHat className="text-yellow-500 text-3xl mr-3" aria-hidden="true" />
             <span className="bg-yellow-100 text-yellow-800 text-xs font-semibold px-3 py-1 rounded-full">
               COMING SOON
             </span>
@@ -74,17 +96,30 @@ export default function UnderConstructionProjects({
           </p>
         </div>
 
-        <div 
-          className="relative"
+        {totalHomes === 0 ? (
+          <p className="text-center text-gray-500">
+            No projects are under construction right now. Check back soon.
+          </p>
+        ) : (
+        <div
+          className="relative focus:outline-none"
+          tabIndex={0}
+          role="region"
+          aria-roledescription="carousel"
+          aria-label="Under construction projects"
+          onKeyDown={handleKeyDown}
+          onTouchStart={(e) => setTouchStartX(e.touches[0].clientX)}
+          onTouchEnd={handleTouchEnd}
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
         >
-          {isHovered && (
+          {/* Arrows are always visible on touch screens and fade in on hover for desktop */}
+          {maxIndex > 0 && (
             <>
               <button
                 onClick={handlePrev}
                 disabled={currentIndex === 0}
-                className={`absolute left-0 top-1/2 -translate-y-1/2 z-10 w-12 h-12 flex items-center justify-center rounded-full bg-white shadow-lg hover:bg-gray-100 transition-all duration-300 transform ${currentIndex === 0 ? 'opacity-50 cursor-not-allowed' : 'hover:scale-110'}`}
+                className={`absolute left-0 top-1/2 -translate-y-1/2 z-10 w-12 h-12 flex items-center justify-center rounded-full bg-white shadow-lg hover:bg-gray-100 transition-all duration-300 transform ${isHovered ? '' : 'md:opacity-0'} ${currentIndex === 0 ? 'opacity-50 cursor-not-allowed' : 'hover:scale-110'}`}
                 aria-label="Previous projects"
               >
                 <FiChevronLeft className="w-6 h-6 text-gray-700" />
@@ -92,7 +127,7 @@ export default function UnderConstructionProjects({
               <button
                 onClick={handleNext}
                 disabled={currentIndex >= maxIndex}
-                className={`absolute right-0 top-1/2 -translate-y-1/2 z-10 w-12 h-12 flex items-center justify-center rounded-full bg-white shadow-lg hover:bg-gray-100 transition-all duration-300 transform ${currentIndex >= maxIndex ? 'opacity-50 cursor-not-allowed' : 'hover:scale-110'}`}
+                className={`absolute right-0 top-1/2 -translate-y-1/2 z-10 w-12 h-12 flex items-center justify-center rounded-full bg-white shadow-lg hover:bg-gray-100 transition-all duration-300 transform ${isHovered ? '' : 'md:opacity-0'} ${currentIndex >= maxIndex ? 'opacity-50 cursor-not-allowed' : 'hover:scale-110'}`}
                 aria-label="Next projects"
               >
                 <FiChevronRight className="w-6 h-6 text-gray-700" />
@@ -115,8 +150,8 @@ export default function UnderConstructionProjects({
                   style={{ flex: `0 0 ${100 / visibleHomes}%` }}
                 >
                   <div className="relative h-full">
-                    <HomeCard 
-                      home={home} 
+                    <HomeCard
+                      home={home}
                     />
                     <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-4 rounded-b-lg">
                       <div className="text-white">
@@ -126,11 +161,19 @@ export default function UnderConstructionProjects({
                             Est. completion: {home.completionDate}
                           </p>
                         )}
-                        {home.progress && (
-                          <div className="mt-2 w-full bg-gray-300 rounded-full h-2">
-                            <div 
-                              className="bg-yellow-500 h-2 rounded-full" 
-                              style={{ width: `${home.progress}%` }}
+                        {/* typeof check: a plain `home.progress &&` would render a stray "0" for 0% */}
+                        {typeof home.progress === "number" && (
+                          <div
+                            className="mt-2 w-full bg-gray-300 rounded-full h-2"
+                            role="progressbar"
+                            aria-label={`${home.title} construction progress`}
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-valuenow={Math.min(Math.max(home.progress, 0), 100)}
+                          >
+                            <div
+                              className="bg-yellow-500 h-2 rounded-full"
+                              style={{ width: `${Math.min(Math.max(home.progress, 0), 100)}%` }}
                             ></div>
                           </div>
                         )}
@@ -143,20 +186,22 @@ export default function UnderConstructionProjects({
           </div>
 
           <div className="flex justify-center mt-8 space-x-2">
-            {Array.from({ length: Math.ceil(totalHomes / visibleHomes) }).map((_, index) => (
+            {Array.from({ length: totalPages }).map((_, index) => (
               <button
                 key={index}
-                onClick={() => setCurrentIndex(index * visibleHomes)}
-                className={`w-3 h-3 rounded-full transition-all duration-300 ${currentIndex >= index * visibleHomes && currentIndex < (index + 1) * visibleHomes ? 'bg-yellow-500 w-6' : 'bg-gray-300'}`}
+                onClick={() => goTo(index * visibleHomes)}
+                className={`h-3 rounded-full transition-all duration-300 ${index === activePage ? 'bg-yellow-500 w-6' : 'bg-gray-300 w-3'}`}
                 aria-label={`Go to slide ${index + 1}`}
+                aria-current={index === activePage}
               />
             ))}
           </div>
         </div>
+        )}
 
         <div className="text-center mt-12">
           <button className="px-8 py-3 bg-gradient-to-r from-yellow-500 to-yellow-600 text-white font-medium rounded-full shadow-lg hover:shadow-xl transition-all duration-300 hover:from-yellow-600 hover:to-yellow-700 flex items-center mx-auto">
-            <FaHardHat className="mr-2" />
+            <FaHardHat className="mr-2" aria-hidden="true" />
             Get Early Access
           </button>
         </div>
