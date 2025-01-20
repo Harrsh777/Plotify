@@ -4,20 +4,10 @@ import HomeCard from "@/components/common/HomeCard";
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { useVisibleCount } from "@/lib/hooks/useVisibleCount";
 import { useCarouselIndex } from "@/lib/hooks/useCarouselIndex";
-
-type Home = {
-  id: string;
-  images: string[];
-  title: string;
-  country: string;
-  city: string;
-  price: string;
-  rating?: number;
-  amenities?: string[];
-};
+import type { HomeSummary } from "@/lib/types/home";
 
 interface TrendingPropertiesProps {
-  trendingHomes: Home[];
+  trendingHomes: HomeSummary[];
 }
 
 export default function TrendingProperties({ trendingHomes }: TrendingPropertiesProps) {
