@@ -1,52 +1,17 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { FaSignOutAlt } from 'react-icons/fa';
-import { logoutUser, getCurrentUser } from '@/lib/auth';
+import { logoutUser } from '@/lib/auth';
+import { useCurrentUser } from '@/lib/hooks/useCurrentUser';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
 
 const SignOutButton: React.FC = () => {
-  const [user, setUser] = useState<any>(null);
-  const [isMounted, setIsMounted] = useState(false);
+  const { user, setUser, isMounted } = useCurrentUser();
   const [isSigningOut, setIsSigningOut] = useState(false);
   const router = useRouter();
-
-  useEffect(() => {
-    setIsMounted(true);
-    // Ignore the async result if the component unmounts first
-    let cancelled = false;
-
-    const checkUser = async () => {
-      try {
-        const currentUser = await getCurrentUser();
-        if (!cancelled) setUser(currentUser);
-      } catch (error) {
-        if (!cancelled) setUser(null);
-      }
-    };
-
-    checkUser();
-
-    // Listen for login/logout events
-    const handleUserLogin = (event: any) => {
-      setUser(event.detail);
-    };
-
-    const handleUserLogout = () => {
-      setUser(null);
-    };
-
-    window.addEventListener('userLogin', handleUserLogin);
-    window.addEventListener('userLogout', handleUserLogout);
-
-    return () => {
-      cancelled = true;
-      window.removeEventListener('userLogin', handleUserLogin);
-      window.removeEventListener('userLogout', handleUserLogout);
-    };
-  }, []);
 
   const handleSignOut = async () => {
     // Guard against double clicks while the request is in flight
