@@ -1,11 +1,20 @@
 "use client";
-import React from "react";
+import React, { useEffect } from "react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, Cell } from "recharts";
 
 interface ResearchInsightsModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
+
+// One entry per stacked series, so the bars aren't repeated by hand below
+const SERIES = [
+  { key: "Residential", color: "#4C4CFF" },
+  { key: "Commercial", color: "#4AC7F4" },
+  { key: "Industrial", color: "#8CD3FF" },
+  { key: "Land", color: "#D4B6FF" },
+  { key: "Others", color: "#F4E2FF" },
+] as const;
 
 // Data based on the provided image
 const data = [
@@ -22,19 +31,51 @@ const data = [
   { year: 2030, Residential: 860.0, Commercial: 480.0, Industrial: 300.0, Land: 190.0, Others: 170.0 },
 ];
 
+const total = (row: (typeof data)[number]) =>
+  SERIES.reduce((sum, series) => sum + row[series.key], 0);
+
+const firstTotal = total(data[0]);
+const lastTotal = total(data[data.length - 1]);
+const growthPercent = ((lastTotal - firstTotal) / firstTotal) * 100;
+
 const ResearchInsightsModal: React.FC<ResearchInsightsModalProps> = ({ isOpen, onClose }) => {
+  // Close on Escape while the modal is open
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50">
-      <div className="bg-white p-6 rounded-lg shadow-lg w-11/12 md:w-3/4 lg:w-3/4 relative">
+    <div
+      className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50 p-4"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="research-insights-title"
+        className="bg-white p-6 rounded-lg shadow-lg w-11/12 md:w-3/4 lg:w-3/4 relative"
+        onClick={(e) => e.stopPropagation()}
+      >
         <button
           onClick={onClose}
+          aria-label="Close"
           className="absolute top-2 right-2 text-gray-600 hover:text-gray-900"
         >
           &#x2715;
         </button>
-        <h2 className="text-2xl font-bold mb-4">Uttar Pradesh Real Estate Market (2020 - 2030)</h2>
+        <h2 id="research-insights-title" className="text-2xl font-bold mb-1">
+          Uttar Pradesh Real Estate Market (2020 - 2030)
+        </h2>
+        <p className="mb-4 text-sm text-gray-500">
+          Projected market size grows about {growthPercent.toFixed(0)}% across the period.
+        </p>
         <div className="flex justify-center">
           <ResponsiveContainer width="100%" height={400}>
             {/* @ts-expect-error Recharts type incompatibility with React 18+ */}
@@ -43,11 +84,9 @@ const ResearchInsightsModal: React.FC<ResearchInsightsModalProps> = ({ isOpen, o
               <YAxis />
               <Tooltip cursor={{ fill: 'rgba(255, 255, 255, 0.5)' }} />
               <Legend />
-              <Bar dataKey="Residential" stackId="a" fill="#4C4CFF" />
-              <Bar dataKey="Commercial" stackId="a" fill="#4AC7F4" />
-              <Bar dataKey="Industrial" stackId="a" fill="#8CD3FF" />
-              <Bar dataKey="Land" stackId="a" fill="#D4B6FF" />
-              <Bar dataKey="Others" stackId="a" fill="#F4E2FF" />
+              {SERIES.map((series) => (
+                <Bar key={series.key} dataKey={series.key} stackId="a" fill={series.color} />
+              ))}
             </BarChart>
           </ResponsiveContainer>
         </div>
