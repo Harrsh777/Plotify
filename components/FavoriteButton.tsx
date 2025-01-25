@@ -3,7 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Heart } from 'lucide-react';
-import { getCurrentUser, addToFavorites, removeFromFavorites, isPropertyFavorite } from '@/lib/auth';
+import { addToFavorites, removeFromFavorites, isPropertyFavorite } from '@/lib/auth';
+import { useCurrentUser } from '@/lib/hooks/useCurrentUser';
 import { toast } from 'react-toastify';
 
 interface FavoriteButtonProps {
@@ -24,57 +25,32 @@ const FavoriteButton: React.FC<FavoriteButtonProps> = ({
   className = '',
   size = 'md'
 }) => {
-  const [user, setUser] = useState<any>(null);
+  const { user, isMounted } = useCurrentUser();
+  const isSignedIn = Boolean(user);
   const [isFavorite, setIsFavorite] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [isMounted, setIsMounted] = useState(false);
 
+  // Look up the favorite status whenever the signed-in state or the property changes.
+  // Signing out clears it, and the cancelled flag drops stale responses.
   useEffect(() => {
-    setIsMounted(true);
-    // Avoid state updates after unmount or after propertyId changes mid-request
-    let cancelled = false;
-
-    const checkUser = async () => {
-      try {
-        const currentUser = await getCurrentUser();
-        if (cancelled) return;
-        setUser(currentUser);
-
-        if (currentUser) {
-          // Check if this property is already favorited
-          const favoriteStatus = await isPropertyFavorite(propertyId);
-          if (!cancelled) setIsFavorite(favoriteStatus);
-        }
-      } catch (error) {
-        if (cancelled) return;
-        setUser(null);
-        setIsFavorite(false);
-      }
-    };
-
-    checkUser();
-    
-    // Listen for login/logout events
-    const handleUserLogin = (event: any) => {
-      setUser(event.detail);
-      // Recheck favorite status when user logs in
-      isPropertyFavorite(propertyId).then(setIsFavorite);
-    };
-    
-    const handleUserLogout = () => {
-      setUser(null);
+    if (!isSignedIn) {
       setIsFavorite(false);
-    };
-    
-    window.addEventListener('userLogin', handleUserLogin);
-    window.addEventListener('userLogout', handleUserLogout);
-    
+      return;
+    }
+
+    let cancelled = false;
+    isPropertyFavorite(propertyId)
+      .then((status) => {
+        if (!cancelled) setIsFavorite(status);
+      })
+      .catch(() => {
+        if (!cancelled) setIsFavorite(false);
+      });
+
     return () => {
       cancelled = true;
-      window.removeEventListener('userLogin', handleUserLogin);
-      window.removeEventListener('userLogout', handleUserLogout);
     };
-  }, [propertyId]);
+  }, [isSignedIn, propertyId]);
 
   const handleFavoriteToggle = async (e: React.MouseEvent) => {
     // Prevent event bubbling to parent elements
