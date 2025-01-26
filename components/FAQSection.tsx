@@ -1,6 +1,7 @@
 "use client";
 import React, { useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useDebouncedValue } from "@/lib/hooks/useDebouncedValue";
 
 interface FAQItem {
   question: string;
@@ -45,16 +46,18 @@ const faqData: FAQItem[] = [
 const FAQSection: React.FC = () => {
   const [query, setQuery] = useState("");
   const [openIndex, setOpenIndex] = useState<number | null>(null);
+  // Filter on the debounced text so the list doesn't re-render on every keystroke
+  const debouncedQuery = useDebouncedValue(query, 200);
 
   const filteredFaqs = useMemo(() => {
-    const term = query.trim().toLowerCase();
+    const term = debouncedQuery.trim().toLowerCase();
     if (!term) return faqData;
     return faqData.filter(
       (item) =>
         item.question.toLowerCase().includes(term) ||
         item.answer.toLowerCase().includes(term)
     );
-  }, [query]);
+  }, [debouncedQuery]);
 
   return (
     <div className="bg-gradient-to-b from-gray-50 to-white py-20 px-4 sm:px-6 lg:px-8">
