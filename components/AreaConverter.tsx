@@ -2,15 +2,12 @@
 import React, { useId, useMemo, useState } from "react";
 import { FaExchangeAlt, FaInfoCircle, FaCalculator } from "react-icons/fa";
 import { motion } from "framer-motion";
-
-type MeasurementUnit =
-  | "Square Feet"
-  | "Guntha"
-  | "Hectare"
-  | "Ground"
-  | "Bigha"
-  | "Square Meter"
-  | "Gaj";
+import {
+  AREA_UNITS as UNITS,
+  UNIT_DESCRIPTIONS as unitDescriptions,
+  convertArea,
+  type MeasurementUnit,
+} from "@/lib/areaUnits";
 
 const states = [
   "Madhya Pradesh",
@@ -26,30 +23,6 @@ const states = [
   "Punjab",
   "Haryana",
 ];
-
-// Size of one unit expressed in square feet. These now match the descriptions below;
-// the previous factors for Guntha, Hectare, Ground and Bigha were inverted or off by orders of magnitude.
-const SQ_FT_PER_UNIT: Record<MeasurementUnit, number> = {
-  "Square Feet": 1,
-  Guntha: 1089,
-  Hectare: 107639,
-  Ground: 2400,
-  Bigha: 27000,
-  "Square Meter": 10.7639,
-  Gaj: 9,
-};
-
-const UNITS = Object.keys(SQ_FT_PER_UNIT) as MeasurementUnit[];
-
-const unitDescriptions: Record<MeasurementUnit, string> = {
-  "Square Feet": "Commonly used in real estate, 1 sq ft = 0.0929 sq m",
-  "Guntha": "Traditional unit used in Maharashtra and Karnataka, 1 Guntha ≈ 1,089 sq ft",
-  "Hectare": "Metric unit, 1 Hectare = 107,639 sq ft",
-  "Ground": "Used in Tamil Nadu, 1 Ground = 2,400 sq ft",
-  "Bigha": "Used in North India, varies by region (typically 27,000 sq ft)",
-  "Square Meter": "Standard metric unit, 1 sq m = 10.764 sq ft",
-  "Gaj": "Used in parts of North India, 1 Gaj = 9 sq ft"
-};
 
 // Up to 4 decimals, without trailing zeros, with thousands separators
 const formatNumber = (value: number): string =>
@@ -112,7 +85,7 @@ const AreaConverter = () => {
   // Derived during render, so there is no effect-plus-state round trip
   const convertedValue = useMemo(() => {
     if (!isValid) return null;
-    return (numericValue * SQ_FT_PER_UNIT[fromUnit]) / SQ_FT_PER_UNIT[toUnit];
+    return convertArea(numericValue, fromUnit, toUnit);
   }, [isValid, numericValue, fromUnit, toUnit]);
 
   const swapUnits = () => {
