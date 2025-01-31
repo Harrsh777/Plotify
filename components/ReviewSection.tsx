@@ -1,6 +1,7 @@
 "use client";
 import React, { useEffect, useMemo, useState } from 'react';
 import { FaUser, FaStar, FaRegStar, FaTimes } from 'react-icons/fa';
+import { summarizeRatings } from '@/lib/reviews';
 
 // Define the type for a Review
 interface Review {
@@ -71,16 +72,7 @@ const ReviewSection: React.FC = () => {
   const MAX_COMMENT_LENGTH = 400;
 
   // Average rating and per-star distribution for the summary block
-  const summary = useMemo(() => {
-    const counts = [0, 0, 0, 0, 0];
-    reviews.forEach((r) => {
-      counts[r.rating - 1] += 1;
-    });
-    const average = reviews.length
-      ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
-      : 0;
-    return { counts, average };
-  }, [reviews]);
+  const summary = useMemo(() => summarizeRatings(reviews.map((r) => r.rating)), [reviews]);
 
   // Close the modal with the Escape key
   useEffect(() => {
