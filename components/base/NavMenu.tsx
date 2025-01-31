@@ -1,5 +1,5 @@
 "use client";
-import React from "react";
+import React, { useState } from "react";
 import {
   Popover,
   PopoverContent,
@@ -13,26 +13,42 @@ import "react-toastify/dist/ReactToastify.css";
 import Link from "next/link";
 import { useSession } from "next-auth/react"; // <-- import this
 
+const MENU_ITEM_CLASSES =
+  "block hover:bg-gray-200 rounded-md p-2 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-400";
 
 export default function NavMenu() {
   const { data: session } = useSession(); // <-- use this hook
-  
+  const [isOpen, setIsOpen] = useState(false);
+
   return (
     <>
-      <Popover>
+      <Popover open={isOpen} onOpenChange={setIsOpen}>
+        {/* A real button so the menu is reachable by keyboard and announced by screen readers */}
         <PopoverTrigger asChild>
-          <MenuIcon className="cursor-pointer" />
+          <button
+            type="button"
+            aria-label={isOpen ? "Close menu" : "Open menu"}
+            aria-expanded={isOpen}
+            className="rounded-md p-1 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-400"
+          >
+            <MenuIcon className="cursor-pointer" />
+          </button>
         </PopoverTrigger>
         <PopoverContent className="mr-6 ">
           <ul>
             {session ? (
               <>
-                <Link href="/dashboard">
-                  <li className="hover:bg-gray-200 rounded-md p-2 cursor-pointer">
+                {/* The link now lives inside the list item, which is valid HTML */}
+                <li>
+                  <Link
+                    href="/dashboard"
+                    className={MENU_ITEM_CLASSES}
+                    onClick={() => setIsOpen(false)}
+                  >
                     Dashboard
-                  </li>
-                </Link>
-              
+                  </Link>
+                </li>
+
                 <SignOutBtn />
               </>
             ) : (
