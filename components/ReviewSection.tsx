@@ -2,6 +2,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { FaUser, FaStar, FaRegStar, FaTimes } from 'react-icons/fa';
 import { summarizeRatings } from '@/lib/reviews';
+import { formatRelativeDate } from '@/lib/relativeTime';
 
 // Define the type for a Review
 interface Review {
@@ -124,23 +125,6 @@ const ReviewSection: React.FC = () => {
     setShowModal(false);
   };
 
-  const formatDate = (date: Date) => {
-    const now = new Date();
-    const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-    const diffInMinutes = Math.floor(diffInSeconds / 60);
-    const diffInHours = Math.floor(diffInMinutes / 60);
-    const diffInDays = Math.floor(diffInHours / 24);
-    const diffInMonths = Math.floor(diffInDays / 30);
-
-    if (diffInDays < 1) {
-      return 'Today';
-    } else if (diffInDays < 30) {
-      return diffInDays === 1 ? '1 day ago' : `${diffInDays} days ago`;
-    } else {
-      return diffInMonths === 1 ? '1 month ago' : `${diffInMonths} months ago`;
-    }
-  };
-
   const renderStars = (rating: number) => {
     return (
       <div className="flex items-center">
@@ -213,7 +197,7 @@ const ReviewSection: React.FC = () => {
                   <h4 className="font-semibold text-gray-800">{review.name}</h4>
                   <div className="flex items-center">
                     {renderStars(review.rating)}
-                    <span className="ml-2 text-sm text-gray-500">{formatDate(review.date)}</span>
+                    <span className="ml-2 text-sm text-gray-500">{formatRelativeDate(review.date)}</span>
                   </div>
                 </div>
               </div>
