@@ -9,6 +9,7 @@ import { RiBuilding2Line } from "react-icons/ri";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { CONTACT } from "@/lib/constants/contact";
+import { isValidEmail } from "@/lib/validation";
 
 const SOCIAL_LINKS = [
   { icon: <FiInstagram size={18} />, url: "#", name: "Instagram" },
@@ -28,8 +29,6 @@ const QUICK_LINKS = [
 
 const POLICIES = ["Privacy Policy", "Terms of Service", "Cookie Policy"];
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 const Footer: React.FC = () => {
   const [email, setEmail] = useState("");
   const [isSubscribed, setIsSubscribed] = useState(false);
@@ -38,7 +37,7 @@ const Footer: React.FC = () => {
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!EMAIL_PATTERN.test(email.trim())) {
+    if (!isValidEmail(email)) {
       setEmailError("Please enter a valid email address.");
       return;
     }
