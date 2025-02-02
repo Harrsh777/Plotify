@@ -6,6 +6,7 @@ import { FaTimes } from "react-icons/fa";
 import { Line } from "react-chartjs-2";
 import { Chart, registerables } from 'chart.js';
 import { useEscapeKey } from "@/lib/hooks/useEscapeKey";
+import { cagr } from "@/lib/stats";
 
 Chart.register(...registerables);
 
@@ -18,9 +19,7 @@ const LABELS = ["Q1 FY11", "Q1 FY12", "Q1 FY13", "Q1 FY14", "Q1 FY15", "Q1 FY16"
 const HPI_VALUES = [94.2, 116, 142.6, 162.3, 188, 215.3, 231.1, 251.2, 264.6, 273.7, 281.4];
 
 // Compound annual growth rate across the whole series
-const first = HPI_VALUES[0];
-const last = HPI_VALUES[HPI_VALUES.length - 1];
-const CAGR = (Math.pow(last / first, 1 / (HPI_VALUES.length - 1)) - 1) * 100;
+const CAGR = cagr(HPI_VALUES[0], HPI_VALUES[HPI_VALUES.length - 1], HPI_VALUES.length - 1);
 
 // Chart config is static, so it lives at module level instead of being rebuilt on every render
 const data = {
