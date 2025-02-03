@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-
-const SWIPE_THRESHOLD_PX = 50;
+import { useCallback, useEffect, useState } from "react";
+import { useSwipe } from "./useSwipe";
 
 /**
  * Shared state for "N cards visible at a time" carousels.
@@ -10,7 +9,6 @@ const SWIPE_THRESHOLD_PX = 50;
  */
 export function useCarouselIndex(totalItems: number, visibleCount: number) {
   const [currentIndex, setCurrentIndex] = useState(0);
-  const touchStartX = useRef<number | null>(null);
 
   const maxIndex = Math.max(totalItems - visibleCount, 0);
   const totalPages = Math.max(Math.ceil(totalItems / visibleCount), 1);
@@ -36,19 +34,7 @@ export function useCarouselIndex(totalItems: number, visibleCount: number) {
     if (e.key === "ArrowLeft") prev();
   };
 
-  const onTouchStart = (e: React.TouchEvent) => {
-    touchStartX.current = e.touches[0].clientX;
-  };
-
-  const onTouchEnd = (e: React.TouchEvent) => {
-    if (touchStartX.current === null) return;
-    const deltaX = e.changedTouches[0].clientX - touchStartX.current;
-    if (Math.abs(deltaX) > SWIPE_THRESHOLD_PX) {
-      if (deltaX < 0) next();
-      else prev();
-    }
-    touchStartX.current = null;
-  };
+  const swipe = useSwipe({ onSwipeLeft: next, onSwipeRight: prev });
 
   return {
     currentIndex,
@@ -59,7 +45,7 @@ export function useCarouselIndex(totalItems: number, visibleCount: number) {
     next,
     prev,
     onKeyDown,
-    onTouchStart,
-    onTouchEnd,
+    onTouchStart: swipe.onTouchStart,
+    onTouchEnd: swipe.onTouchEnd,
   };
 }
