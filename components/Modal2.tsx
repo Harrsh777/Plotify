@@ -2,6 +2,7 @@
 import React from "react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, Cell } from "recharts";
 import { useEscapeKey } from "@/lib/hooks/useEscapeKey";
+import { percentChange } from "@/lib/stats";
 
 interface ResearchInsightsModalProps {
   isOpen: boolean;
@@ -37,7 +38,7 @@ const total = (row: (typeof data)[number]) =>
 
 const firstTotal = total(data[0]);
 const lastTotal = total(data[data.length - 1]);
-const growthPercent = ((lastTotal - firstTotal) / firstTotal) * 100;
+const growthPercent = percentChange(firstTotal, lastTotal);
 
 const ResearchInsightsModal: React.FC<ResearchInsightsModalProps> = ({ isOpen, onClose }) => {
   // Close on Escape while the modal is open
