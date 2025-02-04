@@ -1,19 +1,44 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import HomeCard from "@/components/common/HomeCard";
 import { motion } from "framer-motion";
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { categories } from "@/config/categories";
 
+const PAGE_SIZE = 6;
+
+// Animation variants are static, so they live outside the component
+const container = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: { staggerChildren: 0.05 },
+  },
+};
+
+const item = {
+  hidden: { opacity: 0, y: 16 },
+  show: { opacity: 1, y: 0 },
+};
+
+const pillClasses = (active: boolean) =>
+  `flex-shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2 ${
+    active ? "bg-gray-900 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+  }`;
+
 export default function HomeCardList({ homes }: { homes: any[] | null }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const currentCategory = searchParams?.get("category") || "";
   const pillsRef = useRef<HTMLDivElement>(null);
-  const [visibleHomes, setVisibleHomes] = useState(6);
-  const [isLoading, setIsLoading] = useState(false);
+  const [visibleHomes, setVisibleHomes] = useState(PAGE_SIZE);
+
+  // Start from the first page again whenever the category changes
+  useEffect(() => {
+    setVisibleHomes(PAGE_SIZE);
+  }, [currentCategory]);
 
   const scrollPills = (dir: "left" | "right") => {
     if (!pillsRef.current) return;
@@ -31,26 +56,8 @@ export default function HomeCardList({ homes }: { homes: any[] | null }) {
     router.push(`?${params.toString()}`, { scroll: false });
   };
 
-  const handleLoadMore = () => {
-    setIsLoading(true);
-    setTimeout(() => {
-      setVisibleHomes((prev) => prev + 6);
-      setIsLoading(false);
-    }, 500);
-  };
-
-  const container = {
-    hidden: { opacity: 0 },
-    show: {
-      opacity: 1,
-      transition: { staggerChildren: 0.05 },
-    },
-  };
-
-  const item = {
-    hidden: { opacity: 0, y: 16 },
-    show: { opacity: 1, y: 0 },
-  };
+  // Rendering more cards is instant, so the old artificial 500ms delay is gone
+  const handleLoadMore = () => setVisibleHomes((prev) => prev + PAGE_SIZE);
 
   const list = homes ?? [];
   const displayList = list.slice(0, visibleHomes);
@@ -83,16 +90,15 @@ export default function HomeCardList({ homes }: { homes: any[] | null }) {
         </button>
         <div
           ref={pillsRef}
+          role="group"
+          aria-label="Filter properties by category"
           className="flex overflow-x-auto scrollbar-hide gap-2 py-1 px-1 max-w-full sm:max-w-3xl md:max-w-4xl"
         >
           <button
             type="button"
             onClick={() => setCategory("All")}
-            className={`flex-shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-colors ${
-              !currentCategory
-                ? "bg-gray-900 text-white"
-                : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-            }`}
+            aria-pressed={!currentCategory}
+            className={pillClasses(!currentCategory)}
           >
             All
           </button>
@@ -101,11 +107,8 @@ export default function HomeCardList({ homes }: { homes: any[] | null }) {
               key={cat.name}
               type="button"
               onClick={() => setCategory(cat.name)}
-              className={`flex-shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-colors ${
-                currentCategory === cat.name
-                  ? "bg-gray-900 text-white"
-                  : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-              }`}
+              aria-pressed={currentCategory === cat.name}
+              className={pillClasses(currentCategory === cat.name)}
             >
               {cat.name}
             </button>
@@ -124,6 +127,8 @@ export default function HomeCardList({ homes }: { homes: any[] | null }) {
       {/* Property grid */}
       {list.length > 0 ? (
         <motion.div
+          // Re-run the entrance animation when the category changes
+          key={currentCategory || "all"}
           variants={container}
           initial="hidden"
           animate="show"
@@ -154,25 +159,21 @@ export default function HomeCardList({ homes }: { homes: any[] | null }) {
       )}
 
       {/* Load more */}
-      {hasMore && (
+      {list.length > 0 && (
         <div className="text-center mt-10">
-          <motion.button
-            onClick={handleLoadMore}
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            disabled={isLoading}
-            className="bg-gray-900 text-white py-3 px-8 rounded-full font-medium shadow-lg hover:shadow-xl transition-all disabled:opacity-70"
-          >
-            {isLoading ? (
-              <span className="flex items-center justify-center gap-2">
-                <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                Loading...
-              </span>
-            ) : (
-              "Load More Properties"
-            )}
-          </motion.button>
-          <p className="mt-2 text-sm text-gray-500">
+          {hasMore && (
+            <motion.button
+              type="button"
+              onClick={handleLoadMore}
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              className="bg-gray-900 text-white py-3 px-8 rounded-full font-medium shadow-lg hover:shadow-xl transition-all"
+            >
+              Load More Properties
+            </motion.button>
+          )}
+          {/* Announced to screen readers whenever the count changes */}
+          <p className="mt-2 text-sm text-gray-500" role="status" aria-live="polite">
             Showing {displayList.length} of {list.length} properties
           </p>
         </div>
