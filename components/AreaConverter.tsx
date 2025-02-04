@@ -8,6 +8,7 @@ import {
   convertArea,
   type MeasurementUnit,
 } from "@/lib/areaUnits";
+import { formatDecimal } from "@/lib/format";
 
 const states = [
   "Madhya Pradesh",
@@ -23,10 +24,6 @@ const states = [
   "Punjab",
   "Haryana",
 ];
-
-// Up to 4 decimals, without trailing zeros, with thousands separators
-const formatNumber = (value: number): string =>
-  value.toLocaleString("en-IN", { maximumFractionDigits: 4 });
 
 const SELECT_CLASSES =
   "w-full p-2 md:p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition text-sm md:text-base";
@@ -224,10 +221,10 @@ const AreaConverter = () => {
                 <div className="text-center">
                   <p className="text-gray-600 text-sm md:text-base mb-1 md:mb-2">Conversion Result</p>
                   <h3 className="text-2xl md:text-3xl font-bold text-blue-600 mb-1 md:mb-2">
-                    {formatNumber(convertedValue)} <span className="text-gray-700">{toUnit}</span>
+                    {formatDecimal(convertedValue)} <span className="text-gray-700">{toUnit}</span>
                   </h3>
                   <p className="text-gray-600 text-sm md:text-base">
-                    {formatNumber(numericValue)} {fromUnit} = {formatNumber(convertedValue)} {toUnit}
+                    {formatDecimal(numericValue)} {fromUnit} = {formatDecimal(convertedValue)} {toUnit}
                   </p>
                 </div>
               </motion.div>
