@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import { getImageUrl } from "@/lib/utils"; // Ensure you import getImageUrl
+import { useSwipe } from "@/lib/hooks/useSwipe";
 
 interface ImageCarouselProps {
   images: string[]; // Ensure this is an array of strings
@@ -40,6 +41,12 @@ const ImageCarousel: React.FC<ImageCarouselProps> = ({ images, alt = "Property i
     setCurrentImageIndex((prevIndex) => (prevIndex - 1 + total) % total);
   };
 
+  // Swipe left for the next image, right for the previous one
+  const swipeHandlers = useSwipe({
+    onSwipeLeft: handleNextImage,
+    onSwipeRight: handlePreviousImage,
+  });
+
   // If the image list shrinks (e.g. different property), keep the index in range
   useEffect(() => {
     if (currentImageIndex >= total && total > 0) setCurrentImageIndex(0);
@@ -69,6 +76,7 @@ const ImageCarousel: React.FC<ImageCarouselProps> = ({ images, alt = "Property i
       aria-roledescription="carousel"
       aria-label={`${alt} gallery`}
       onKeyDown={handleKeyDown}
+      {...swipeHandlers}
     >
       <div className="image-container relative w-full h-[500px] overflow-hidden my-5">
         <Image
