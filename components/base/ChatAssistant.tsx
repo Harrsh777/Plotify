@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useEffect, useRef } from "react";
 import { FaPaperclip, FaPaperPlane, FaTimes, FaRobot } from "react-icons/fa";
+import { useEscapeKey } from "@/lib/hooks/useEscapeKey";
 
 type ChatMessage = { role: "user" | "bot"; text: string; image?: string };
 
@@ -45,14 +46,7 @@ const AITextAssistant: React.FC = () => {
   }, []);
 
   // Close the chat with Escape
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setIsOpen(false);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isOpen]);
+  useEscapeKey(() => setIsOpen(false), isOpen);
 
   // Keep the newest message in view
   useEffect(() => {
