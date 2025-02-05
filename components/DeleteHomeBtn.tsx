@@ -1,11 +1,13 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Trash, X } from "lucide-react";
 import { createClientComponentClient } from "@supabase/auth-helpers-nextjs";
 import Env from "@/config/Env";
 import { useRouter } from "next/navigation";
 import { Button } from "./ui/button";
 import { motion } from "framer-motion";
+import { useEscapeKey } from "@/lib/hooks/useEscapeKey";
+import { useLockBodyScroll } from "@/lib/hooks/useLockBodyScroll";
 
 export default function DeleteHomebtn({ id }: { id: number }) {
   const router = useRouter();
@@ -21,18 +23,10 @@ export default function DeleteHomebtn({ id }: { id: number }) {
     setErrorMessage(null);
   };
 
-  // Close on Escape while the confirmation dialog is open
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !isDeleting) {
-        setIsOpen(false);
-        setErrorMessage(null);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isOpen, isDeleting]);
+  // Close on Escape and lock page scrolling while the confirmation dialog is open.
+  // closeModal already ignores the request while a delete is in flight.
+  useEscapeKey(closeModal, isOpen);
+  useLockBodyScroll(isOpen);
 
   const isMissingTableError = (error: unknown): boolean => {
     if (!error || typeof error !== "object") return false;
