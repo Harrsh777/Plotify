@@ -1,8 +1,10 @@
 "use client";
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { FaUser, FaStar, FaRegStar, FaTimes } from 'react-icons/fa';
 import { summarizeRatings } from '@/lib/reviews';
 import { formatRelativeDate } from '@/lib/relativeTime';
+import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
+import { useLockBodyScroll } from '@/lib/hooks/useLockBodyScroll';
 
 // Define the type for a Review
 interface Review {
@@ -75,15 +77,9 @@ const ReviewSection: React.FC = () => {
   // Average rating and per-star distribution for the summary block
   const summary = useMemo(() => summarizeRatings(reviews.map((r) => r.rating)), [reviews]);
 
-  // Close the modal with the Escape key
-  useEffect(() => {
-    if (!showModal) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setShowModal(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [showModal]);
+  // Close the modal with Escape and stop the page behind it from scrolling
+  useEscapeKey(() => setShowModal(false), showModal);
+  useLockBodyScroll(showModal);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
