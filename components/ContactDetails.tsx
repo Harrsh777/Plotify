@@ -54,6 +54,14 @@ const CardsContainer = styled.div`
   }
 `;
 
+const reducedMotion = `
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    opacity: 1;
+    transition: none;
+  }
+`;
+
 const ContactCard = styled.div<{ $delay: string }>`
   background: white;
   border-radius: 15px;
@@ -82,6 +90,8 @@ const ContactCard = styled.div<{ $delay: string }>`
     width: 100%;
     max-width: 400px;
   }
+
+  ${reducedMotion}
 `;
 
 const CardIcon = styled.div`
@@ -163,6 +173,40 @@ const ContactButton = styled.a`
   }
 `;
 
+const CONTACT_EMAIL = 'contact@Plotify.com';
+const MAP_QUERY = 'Jajmau, Kanpur';
+
+// One entry per card, so the markup below isn't repeated three times
+const CONTACT_CARDS = [
+  {
+    icon: '📞',
+    heading: 'Call Us',
+    primary: '(+91) 80049 59778',
+    description: "We're here for you! Call us anytime to discuss your real estate needs or inquiries.",
+    cta: 'Call Now',
+    href: 'tel:+918004959778',
+    delay: '0.1s',
+  },
+  {
+    icon: '✉️',
+    heading: 'Email Us',
+    primary: CONTACT_EMAIL,
+    description: 'Have questions? Email us anytime, and our team will respond promptly to assist you.',
+    cta: 'Send Email',
+    href: `mailto:${CONTACT_EMAIL}`,
+    delay: '0.2s',
+  },
+  {
+    icon: '📍',
+    heading: 'Visit Us',
+    primary: 'Jajmau, Kanpur',
+    description: 'Come visit us at Plotify! Our friendly team is ready to help you find your dream property.',
+    cta: 'Get Directions',
+    href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(MAP_QUERY)}`,
+    delay: '0.3s',
+  },
+];
+
 const ContactSection: React.FC = () => {
   const [isVisible, setIsVisible] = useState(false);
 
@@ -189,34 +233,26 @@ const ContactSection: React.FC = () => {
       <SectionTitle>Get In Touch</SectionTitle>
       
       <CardsContainer>
-        <ContactCard $delay={isVisible ? '0.1s' : '0s'}>
-          <CardIcon className="card-icon">📞</CardIcon>
-          <CardHeading>Call Us</CardHeading>
-          <CardText>(+91) 80049 59778</CardText>
-          <CardText>We're here for you! Call us anytime to discuss your real estate needs or inquiries.</CardText>
-          <ContactButton href="tel:+918004959778">Call Now</ContactButton>
-        </ContactCard>
-        
-        <ContactCard $delay={isVisible ? '0.2s' : '0s'}>
-          <CardIcon className="card-icon">✉️</CardIcon>
-          <CardHeading>Email Us</CardHeading>
-          <CardText>Plotify.com</CardText>
-          <CardText>Have questions? Email us anytime, and our team will respond promptly to assist you.</CardText>
-          <ContactButton href="mailto:Plotify.com">Send Email</ContactButton>
-        </ContactCard>
-        
-        <ContactCard $delay={isVisible ? '0.3s' : '0s'}>
-          <CardIcon className="card-icon">📍</CardIcon>
-          <CardHeading>Visit Us</CardHeading>
-          <CardText>Jajmau, Kanpur</CardText>
-          <CardText>Come visit us at Plotify! Our friendly team is ready to help you find your dream property.</CardText>
-          <ContactButton href="#map">Get Directions</ContactButton>
-        </ContactCard>
+        {CONTACT_CARDS.map((card) => (
+          <ContactCard key={card.heading} $delay={isVisible ? card.delay : '0s'}>
+            <CardIcon className="card-icon" aria-hidden="true">{card.icon}</CardIcon>
+            <CardHeading>{card.heading}</CardHeading>
+            <CardText>{card.primary}</CardText>
+            <CardText>{card.description}</CardText>
+            <ContactButton
+              href={card.href}
+              {...(card.href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+            >
+              {card.cta}
+            </ContactButton>
+          </ContactCard>
+        ))}
       </CardsContainer>
       
       <MapContainer id="map">
         <MapIframe
-          src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d14291.493173692685!2d80.32175812672947!3d26.44992397105252!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x399c389cc2ca99a7%3A0x3928c1dd2be05bc!2sJaunpur%2C%20Uttar%20Pradesh!5e0!3m2!1sen!2sin!4v1694594991213!5m2!1sen!2sin"
+          title="Map showing our office in Jajmau, Kanpur"
+          src={`https://www.google.com/maps?q=${encodeURIComponent(MAP_QUERY)}&output=embed`}
           allowFullScreen
           loading="lazy"
           referrerPolicy="no-referrer-when-downgrade"
