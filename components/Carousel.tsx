@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState, useRef, JSX } from "react";
-import { motion, PanInfo, useMotionValue, useTransform } from "framer-motion";
+import { motion, MotionValue, PanInfo, useMotionValue, useTransform } from "framer-motion";
 // replace icons with your own if needed
 import {
   FiCircle,
@@ -72,6 +72,67 @@ const VELOCITY_THRESHOLD = 500;
 const GAP = 16;
 const SPRING_OPTIONS = { type: "spring", stiffness: 300, damping: 30 };
 
+interface CarouselSlideProps {
+  item: CarouselItem;
+  index: number;
+  x: MotionValue<number>;
+  itemWidth: number;
+  trackItemOffset: number;
+  round: boolean;
+  transition: object;
+}
+
+// Each slide is its own component so useTransform runs at the top level of a component.
+// Calling it inside the parent's .map() broke the Rules of Hooks.
+function CarouselSlide({
+  item,
+  index,
+  x,
+  itemWidth,
+  trackItemOffset,
+  round,
+  transition,
+}: CarouselSlideProps): JSX.Element {
+  const range = [
+    -(index + 1) * trackItemOffset,
+    -index * trackItemOffset,
+    -(index - 1) * trackItemOffset,
+  ];
+  const outputRange = [90, 0, -90];
+  const rotateY = useTransform(x, range, outputRange, { clamp: false });
+
+  return (
+    <motion.div
+      role="group"
+      aria-roledescription="slide"
+      className={`relative shrink-0 flex flex-col ${
+        round
+          ? "items-center justify-center text-center bg-[#060606] border-0"
+          : "items-start justify-between bg-[#222] border border-[#222] rounded-[12px]"
+      } overflow-hidden cursor-grab active:cursor-grabbing`}
+      style={{
+        width: itemWidth,
+        height: round ? itemWidth : "100%",
+        rotateY: rotateY,
+        ...(round && { borderRadius: "50%" }),
+      }}
+      transition={transition}
+    >
+      <div className={`${round ? "p-0 m-0" : "mb-4 p-5"}`}>
+        <span className="flex h-[28px] w-[28px] items-center justify-center rounded-full bg-[#060606]">
+          {item.icon}
+        </span>
+      </div>
+      <div className="p-5">
+        <div className="mb-1 font-black text-lg text-white">
+          {item.title}
+        </div>
+        <p className="text-sm text-white">{item.description}</p>
+      </div>
+    </motion.div>
+  );
+}
+
 export default function Carousel({
   items = DEFAULT_ITEMS,
   baseWidth = 300,
@@ -85,7 +146,8 @@ export default function Carousel({
   const itemWidth = baseWidth - containerPadding * 2;
   const trackItemOffset = itemWidth + GAP;
 
-  const carouselItems = loop ? [...items, items[0]] : items;
+  // Guard against an empty list: items[0] is undefined and would add a broken clone
+  const carouselItems = loop && items.length > 0 ? [...items, items[0]] : items;
   const [currentIndex, setCurrentIndex] = useState<number>(0);
   const x = useMotionValue(0);
   const [isHovered, setIsHovered] = useState<boolean>(false);
@@ -163,6 +225,15 @@ export default function Carousel({
     }
   };
 
+  // Arrow keys move between slides when the carousel has focus
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "ArrowRight") {
+      setCurrentIndex((prev) => Math.min(prev + 1, items.length - 1));
+    } else if (e.key === "ArrowLeft") {
+      setCurrentIndex((prev) => Math.max(prev - 1, 0));
+    }
+  };
+
   const dragProps = loop
     ? {}
     : {
@@ -175,7 +246,12 @@ export default function Carousel({
   return (
     <div
       ref={containerRef}
-      className={`relative overflow-hidden p-4 ${
+      tabIndex={0}
+      role="region"
+      aria-roledescription="carousel"
+      aria-label="Featured items"
+      onKeyDown={handleKeyDown}
+      className={`relative overflow-hidden p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
         round
           ? "rounded-full border border-white"
           : "rounded-[24px] border border-[#222]"
@@ -201,44 +277,18 @@ export default function Carousel({
         transition={effectiveTransition}
         onAnimationComplete={handleAnimationComplete}
       >
-        {carouselItems.map((item, index) => {
-          const range = [
-            -(index + 1) * trackItemOffset,
-            -index * trackItemOffset,
-            -(index - 1) * trackItemOffset,
-          ];
-          const outputRange = [90, 0, -90];
-          const rotateY = useTransform(x, range, outputRange, { clamp: false });
-          return (
-            <motion.div
-              key={index}
-              className={`relative shrink-0 flex flex-col ${
-                round
-                  ? "items-center justify-center text-center bg-[#060606] border-0"
-                  : "items-start justify-between bg-[#222] border border-[#222] rounded-[12px]"
-              } overflow-hidden cursor-grab active:cursor-grabbing`}
-              style={{
-                width: itemWidth,
-                height: round ? itemWidth : "100%",
-                rotateY: rotateY,
-                ...(round && { borderRadius: "50%" }),
-              }}
-              transition={effectiveTransition}
-            >
-              <div className={`${round ? "p-0 m-0" : "mb-4 p-5"}`}>
-                <span className="flex h-[28px] w-[28px] items-center justify-center rounded-full bg-[#060606]">
-                  {item.icon}
-                </span>
-              </div>
-              <div className="p-5">
-                <div className="mb-1 font-black text-lg text-white">
-                  {item.title}
-                </div>
-                <p className="text-sm text-white">{item.description}</p>
-              </div>
-            </motion.div>
-          );
-        })}
+        {carouselItems.map((item, index) => (
+          <CarouselSlide
+            key={index}
+            item={item}
+            index={index}
+            x={x}
+            itemWidth={itemWidth}
+            trackItemOffset={trackItemOffset}
+            round={round}
+            transition={effectiveTransition}
+          />
+        ))}
       </motion.div>
       <div
         className={`flex w-full justify-center ${
@@ -246,9 +296,13 @@ export default function Carousel({
         }`}
       >
         <div className="mt-4 flex w-[150px] justify-between px-8">
-          {items.map((_, index) => (
-            <motion.div
+          {items.map((item, index) => (
+            // Real buttons so each dot is reachable and labelled
+            <motion.button
+              type="button"
               key={index}
+              aria-label={`Go to slide ${index + 1}${item.title ? `: ${item.title}` : ""}`}
+              aria-current={currentIndex % items.length === index}
               className={`h-2 w-2 rounded-full cursor-pointer transition-colors duration-150 ${
                 currentIndex % items.length === index
                   ? round
