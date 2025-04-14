@@ -15,7 +15,8 @@ import WhatsAppButton from "@/components/WhatsAppButton";
 import { createServerComponentClient } from "@supabase/auth-helpers-nextjs";
 import { cookies } from "next/headers";
 import {  FaStar, FaShare, FaHeart, FaChartLine } from "react-icons/fa";
-import { FaMapMarkerAlt } from "react-icons/fa";
+import { FaMapMarkerAlt } from 'react-icons/fa';
+
 
 import { MdVerified } from "react-icons/md";
 import { IoIosArrowForward } from "react-icons/io";

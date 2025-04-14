@@ -4,7 +4,8 @@ import { FaHeadset, FaArrowUp, FaHome, FaBuilding, FaChartLine } from 'react-ico
 import { useRouter } from "next/navigation";
 import NavMenu from "./base/NavMenu";
 import { SessionProvider } from "next-auth/react";
-import { FaMapMarkerAlt } from "react-icons/fa";
+import { FaMapMarkerAlt } from 'react-icons/fa';
+
 
 const ScrollSearchBar = ({ session }: { session: object | null }) => {
   const [isScrolled, setIsScrolled] = useState(false);
