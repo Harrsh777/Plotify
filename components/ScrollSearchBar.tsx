@@ -1,9 +1,10 @@
 'use client';
 import React, { useState, useEffect } from "react";
-import { FaHeadset, FaArrowUp, FaHome, FaBuilding, FaMapMarkerAlt, FaChartLine } from 'react-icons/fa';
+import { FaHeadset, FaArrowUp, FaHome, FaBuilding, FaChartLine } from 'react-icons/fa';
 import { useRouter } from "next/navigation";
 import NavMenu from "./base/NavMenu";
 import { SessionProvider } from "next-auth/react";
+import { MdLocationOn } from 'react-icons/md';
 
 const ScrollSearchBar = ({ session }: { session: object | null }) => {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -16,7 +17,7 @@ const ScrollSearchBar = ({ session }: { session: object | null }) => {
   const propertyTypes = [
     { icon: <FaHome className="mr-2" />, label: "Residential", options: ["Apartments", "Villas", "Plots", "Builder Floors"] },
     { icon: <FaBuilding className="mr-2" />, label: "Commercial", options: ["Office Spaces", "Shops", "Showrooms", "Warehouses"] },
-    { icon: <FaMapMarkerAlt className="mr-2" />, label: "Plots", options: ["Residential Plots", "Commercial Plots", "Agricultural Land", "Industrial Land"] },
+    { icon: <MdLocationOn className="mr-2" />, label: "Plots", options: ["Residential Plots", "Commercial Plots", "Agricultural Land", "Industrial Land"] },
     { icon: <FaChartLine className="mr-2" />, label: "Investment", options: ["New Projects", "REITs", "Fractional Ownership", "NRI Investments"] }
   ];
 
