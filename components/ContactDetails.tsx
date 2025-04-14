@@ -200,9 +200,9 @@ const ContactSection: React.FC = () => {
         <ContactCard delay={isVisible ? '0.2s' : '0s'}>
           <CardIcon className="card-icon">✉️</CardIcon>
           <CardHeading>Email Us</CardHeading>
-          <CardText>amaaz@flatpur.com</CardText>
+          <CardText>Plotify.com</CardText>
           <CardText>Have questions? Email us anytime, and our team will respond promptly to assist you.</CardText>
-          <ContactButton href="mailto:amaaz@flatpur.com">Send Email</ContactButton>
+          <ContactButton href="mailto:Plotify.com">Send Email</ContactButton>
         </ContactCard>
         
         <ContactCard delay={isVisible ? '0.3s' : '0s'}>

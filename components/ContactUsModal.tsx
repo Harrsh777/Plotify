@@ -50,7 +50,7 @@ const ContactUsModal: React.FC<ContactUsModalProps> = ({ isOpen, onClose }) => {
 
           <div className="text-left mb-6">
             <p className="text-gray-600 font-bold">E-MAIL</p>
-            <p className="font-bold text-gray-800">amaaz@flatpur.com</p>
+            <p className="font-bold text-gray-800">Plotify.com</p>
           </div>
 
           <button
