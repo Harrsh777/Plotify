@@ -18,11 +18,8 @@ import ReactQuill from "react-quill";
 import "react-quill/dist/quill.snow.css";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { X, UploadCloud, CheckCircle2, Home, MapPin, DollarSign, Ruler, Image as ImageIcon, List, Check, ArrowRight, ArrowLeft } from "lucide-react";
-
 import { Badge } from "@/components/ui/badge";
 import { motion, AnimatePresence } from "framer-motion";
-import { Progress } from "@/components/ui/progress";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export default function AddHomeForm() {
   const supabase = createClientComponentClient();
@@ -58,15 +55,19 @@ export default function AddHomeForm() {
     }
   };
 
-  const onDrop = (acceptedFiles: File[]) => {
+  const onDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
     setIsDragging(false);
-    const newImages = acceptedFiles.filter(file => 
-      file.type.startsWith('image/') && file.size <= 5 * 1024 * 1024
-    );
-    if (newImages.length !== acceptedFiles.length) {
-      toast.warning("Some files were not images or were larger than 5MB", { theme: "colored" });
+    const files = e.dataTransfer.files;
+    if (files) {
+      const newImages = Array.from(files).filter(file => 
+        file.type.startsWith('image/') && file.size <= 5 * 1024 * 1024
+      );
+      if (newImages.length !== files.length) {
+        toast.warning("Some files were not images or were larger than 5MB", { theme: "colored" });
+      }
+      setImages((prev) => [...prev, ...newImages].slice(0, 10));
     }
-    setImages((prev) => [...prev, ...newImages].slice(0, 10));
   };
 
   const removeImage = (index: number) => {
@@ -76,8 +77,7 @@ export default function AddHomeForm() {
   useEffect(() => {
     setValue("categories", homeCategories);
     setValue("description", description);
-    setValue("images", images);
-  }, [homeCategories, description, images, setValue]);
+  }, [homeCategories, description, setValue]);
 
   const submit = async (payload: HomeSchemaType) => {
     setLoading(true);
@@ -153,67 +153,12 @@ export default function AddHomeForm() {
 
   const sectionOrder = ["basic", "pricing", "images", "description", "amenities"];
   const currentSectionIndex = sectionOrder.indexOf(activeSection);
-  const progressPercentage = ((currentSectionIndex + 1) / sectionOrder.length) * 100;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <ToastContainer position="top-right" autoClose={3000} />
       
-      {/* Progress Bar */}
-      <div className="mb-8">
-        <div className="flex justify-between mb-2">
-          <span className="text-sm font-medium text-gray-700">
-            Step {currentSectionIndex + 1} of {sectionOrder.length}
-          </span>
-          <span className="text-sm font-medium text-blue-600">
-            {Math.round(progressPercentage)}% Complete
-          </span>
-        </div>
-        <Progress value={progressPercentage} className="h-2" />
-      </div>
-      
       <div className="flex flex-col md:flex-row gap-8">
-        {/* Sidebar Navigation - Mobile */}
-        <div className="md:hidden">
-          <Select value={activeSection} onValueChange={setActiveSection}>
-            <SelectTrigger className="w-full">
-              <SelectValue placeholder="Select section" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="basic">
-                <div className="flex items-center gap-2">
-                  <Home className="h-4 w-4" />
-                  Basic Info
-                </div>
-              </SelectItem>
-              <SelectItem value="pricing">
-                <div className="flex items-center gap-2">
-                  <DollarSign className="h-4 w-4" />
-                  Pricing
-                </div>
-              </SelectItem>
-              <SelectItem value="images">
-                <div className="flex items-center gap-2">
-                  <ImageIcon className="h-4 w-4" />
-                  Images {images.length > 0 && <Badge className="ml-auto">{images.length}</Badge>}
-                </div>
-              </SelectItem>
-              <SelectItem value="description">
-                <div className="flex items-center gap-2">
-                  <List className="h-4 w-4" />
-                  Description
-                </div>
-              </SelectItem>
-              <SelectItem value="amenities">
-                <div className="flex items-center gap-2">
-                  <Check className="h-4 w-4" />
-                  Amenities {homeCategories.length > 0 && <Badge className="ml-auto">{homeCategories.length}</Badge>}
-                </div>
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
         {/* Sidebar Navigation - Desktop */}
         <div className="hidden md:block md:w-64 flex-shrink-0">
           <Card className="sticky top-8">
@@ -302,21 +247,18 @@ export default function AddHomeForm() {
                           <Label htmlFor="country" className="block text-sm font-medium text-gray-700 mb-2">
                             Country*
                           </Label>
-                          <Select 
-                            onValueChange={(value: string) => setValue("country", value)}
+                          <select
+                            id="country"
+                            className="w-full rounded-md border border-gray-300 p-2"
                             {...register("country")}
                           >
-                            <SelectTrigger className="w-full">
-                              <SelectValue placeholder="Select a country" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {countries.map((item) => (
-                                <SelectItem key={item.value} value={item.value}>
-                                  {item.label}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
+                            <option value="">Select a country</option>
+                            {countries.map((item) => (
+                              <option key={item.value} value={item.value}>
+                                {item.label}
+                              </option>
+                            ))}
+                          </select>
                           {errors?.country?.message && (
                             <p className="mt-1 text-sm text-red-600">{errors.country.message}</p>
                           )}
@@ -326,7 +268,11 @@ export default function AddHomeForm() {
                           <Label htmlFor="state" className="block text-sm font-medium text-gray-700 mb-2">
                             State*
                           </Label>
-                          <Input id="state" placeholder="California" {...register("state")} />
+                          <Input 
+                            id="state" 
+                            placeholder="California" 
+                            {...register("state")} 
+                          />
                           {errors?.state?.message && (
                             <p className="mt-1 text-sm text-red-600">{errors.state.message}</p>
                           )}
@@ -336,7 +282,11 @@ export default function AddHomeForm() {
                           <Label htmlFor="city" className="block text-sm font-medium text-gray-700 mb-2">
                             City*
                           </Label>
-                          <Input id="city" placeholder="Los Angeles" {...register("city")} />
+                          <Input 
+                            id="city" 
+                            placeholder="Los Angeles" 
+                            {...register("city")} 
+                          />
                           {errors?.city?.message && (
                             <p className="mt-1 text-sm text-red-600">{errors.city.message}</p>
                           )}
@@ -453,10 +403,7 @@ export default function AddHomeForm() {
                         onDragEnter={() => setIsDragging(true)}
                         onDragLeave={() => setIsDragging(false)}
                         onDragOver={(e) => e.preventDefault()}
-                        onDrop={(e) => {
-                          e.preventDefault();
-                          onDrop(Array.from(e.dataTransfer.files));
-                        }}
+                        onDrop={onDrop}
                       >
                         <Label htmlFor="images" className="block text-sm font-medium text-gray-700 mb-2">
                           Upload Images (Max 10)*
@@ -661,7 +608,7 @@ export default function AddHomeForm() {
                                   className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
                                 />
                               </div>
-                              <label htmlFor={item.name} className="text-sm text-gray-700">
+                              <label htmlFor={item.name} className="text-sm text-gray-700 cursor-pointer">
                                 {item.name}
                               </label>
                             </motion.div>
@@ -671,19 +618,6 @@ export default function AddHomeForm() {
                           <p className="mt-1 text-sm text-red-600">{errors.categories.message}</p>
                         )}
                       </div>
-                      
-                      {/* Upload Progress */}
-                      {uploadProgress > 0 && uploadProgress < 100 && (
-                        <div className="space-y-2">
-                          <div className="flex justify-between text-sm text-gray-600">
-                            <span>Uploading images...</span>
-                            <span>{uploadProgress}%</span>
-                          </div>
-                          <Progress value={uploadProgress} className="h-2 bg-gray-200">
-                            <Progress className="h-2 bg-blue-600" style={{ width: `${uploadProgress}%` }} />
-                          </Progress>
-                        </div>
-                      )}
                       
                       <div className="flex justify-between pt-4">
                         <Button

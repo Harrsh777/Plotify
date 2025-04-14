@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import { motion, PanInfo, useAnimation } from 'framer-motion';
 import { FaHeart, FaTimes, FaBed, FaBath, FaRulerCombined } from 'react-icons/fa';
 import { MdVerified } from 'react-icons/md';
-import { MdLocationOn } from 'react-icons/md';
+import { FaMapMarkerAlt } from "react-icons/fa";
 
 interface Property {
   id: number;
@@ -286,7 +286,7 @@ export default function PropertyMatchmaking() {
                 </div>
                 <div className="p-6">
                   <div className="flex items-center text-gray-600 mb-2">
-                    <MdLocationOn className="mr-2" />
+                    <FaMapMarkerAlt className="mr-2" />
                     <span>{property.address}</span>
                   </div>
                   <div className="flex gap-4 text-gray-700 mb-4">
