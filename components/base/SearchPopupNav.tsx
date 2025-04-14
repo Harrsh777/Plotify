@@ -27,7 +27,7 @@ export default function SearchPopupNav({
           Post Your Property
         </Link>
 
-        <NavMenu session={session.data?.session} />
+        <NavMenu />
       </div>
     </div>
   );
