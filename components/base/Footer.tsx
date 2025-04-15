@@ -23,7 +23,7 @@ const Footer: React.FC = () => {
   };
 
   const handleLogoClick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
-  const handleDeveloperClick = () => window.open("https://www.linkedin.com/in/Harrshh", "_blank");
+  const handleDeveloperClick = () => window.open("https://www.linkedin.com/in/palak-singh-455191321?utm_source=share&utm_campaign=share_via&utm_content=profile&utm_medium=android_app", "_blank");
 
   const socialLinks = [
     { icon: <FiInstagram size={18} />, url: "#", name: "Instagram" },
