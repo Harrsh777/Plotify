@@ -241,7 +241,7 @@ const Footer: React.FC = () => {
             className="text-gray-500 hover:text-blue-400 transition-colors text-xs flex items-center group"
             whileHover={{ scale: 1.05 }}
           >
-            <span className="group-hover:underline">Crafted with care by Harsh Srivastava</span>
+            <span className="group-hover:underline">Crafted with care by Palak Singh</span>
             <motion.div
               className="ml-2"
               animate={{ x: [0, 2, 0] }}
