@@ -1,7 +1,41 @@
-// lib/supabase.ts
-import { SupabaseClient } from '@supabase/supabase-js';
-import type { Database as DBTypes } from './types/supabase.types]'; // example
-
-export type Database = DBTypes;
-
-// other Supabase client setup code...
+// types/database.types.ts
+export type Database = {
+    public: {
+      Tables: {
+        homes: {
+          Row: {
+            id: string;
+            title: string;
+            city: string;
+            state: string;
+            country: string;
+            price: number;
+            created_at: string;
+            // Add other home fields as needed
+          };
+        };
+        subscriptions: {
+          Row: {
+            id: string;
+            email: string;
+            plan: string;
+            status: 'active' | 'canceled' | 'pending' | 'expired';
+            expires_at: string;
+            created_at: string;
+            // Add other subscription fields as needed
+          };
+        };
+        users: {
+          Row: {
+            id: string;
+            email: string;
+            full_name: string | null;
+            role: 'user' | 'admin';
+            status: 'active' | 'inactive';
+            created_at: string;
+            // Add other user fields as needed
+          };
+        };
+      };
+    };
+  };

@@ -3,8 +3,9 @@
 
 import { useState, useEffect } from 'react';
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
-import { Database } from '@/lib/supabase';
+
 import { Home, User, CreditCard, ChevronDown, Search, Filter, Sun, Moon, Trash2, Plus, Lock } from 'lucide-react';
+import { Database } from '@/lib/supabase';
 
 type Home = Database['public']['Tables']['homes']['Row'];
 type Subscription = Database['public']['Tables']['subscriptions']['Row'];
