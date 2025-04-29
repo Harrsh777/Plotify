@@ -70,7 +70,7 @@ export default function HomeCardList({ homes }: { homes: any[] | null }) {
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
             disabled={isLoading}
-            className="relative bg-gradient-to-r from-brand to-yellow-700 text-white py-3 px-8 rounded-full font-medium shadow-lg hover:shadow-xl transition-all duration-300 overflow-hidden"
+            className="relative bg-gradient-to-r from-brand to-blue-700 text-white py-3 px-8 rounded-full font-medium shadow-lg hover:shadow-xl transition-all duration-300 overflow-hidden"
           >
             {isLoading ? (
               <span className="flex items-center justify-center">

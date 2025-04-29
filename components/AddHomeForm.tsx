@@ -3,7 +3,7 @@ import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { countries } from "@/config/countries";
-import { Input } from "@/components/ui/input";
+import { Input } from "./ui/input";
 import { categories } from "@/config/categories";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -16,21 +16,23 @@ import { yupResolver } from "@hookform/resolvers/yup";
 import { HomeSchemaType, homeSchema } from "@/validations/homeSchema";
 import ReactQuill from "react-quill";
 import "react-quill/dist/quill.snow.css";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { X, UploadCloud, CheckCircle2, Home, MapPin, DollarSign, Ruler, Image as ImageIcon, List, Check, ArrowRight, ArrowLeft } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { motion, AnimatePresence } from "framer-motion";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Loader2, ImagePlus, ArrowRight, ArrowLeft, Home, DollarSign, ImageIcon, ListChecks } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
 
 export default function AddHomeForm() {
   const supabase = createClientComponentClient();
   const router = useRouter();
   const [loading, setLoading] = useState<boolean>(false);
   const [images, setImages] = useState<File[]>([]);
-  const [homeCategories, setHomeCategories] = useState<Array<string>>([]);
+  const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+  
+  const [homeCategories, setHomeCategories] = useState<Array<string> | []>([]);
   const [description, setDescription] = useState("");
-  const [uploadProgress, setUploadProgress] = useState(0);
-  const [activeSection, setActiveSection] = useState("basic");
-  const [isDragging, setIsDragging] = useState(false);
+  const [currentStep, setCurrentStep] = useState(1);
+  const [progress, setProgress] = useState(25);
 
   const {
     register,
@@ -38,72 +40,63 @@ export default function AddHomeForm() {
     formState: { errors },
     setValue,
     trigger,
+    getValues,
   } = useForm<HomeSchemaType>({
     resolver: yupResolver(homeSchema),
   });
 
-  const handleImages = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = event.target.files;
-    if (files) {
-      const newImages = Array.from(files).filter(file => 
-        file.type.startsWith('image/') && file.size <= 5 * 1024 * 1024
-      );
-      if (newImages.length !== files.length) {
-        toast.warning("Some files were not images or were larger than 5MB", { theme: "colored" });
-      }
-      setImages((prev) => [...prev, ...newImages].slice(0, 10));
+  const handleImage = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files || []);
+    if (files.length > 0) {
+      setImages(files);
+      setValue("images", files);
+  
+      const previews = files.map((file) => {
+        const reader = new FileReader();
+        return new Promise<string>((resolve) => {
+          reader.onloadend = () => resolve(reader.result as string);
+          reader.readAsDataURL(file);
+        });
+      });
+  
+      Promise.all(previews).then(setImagePreviews);
     }
   };
-
-  const onDrop = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragging(false);
-    const files = e.dataTransfer.files;
-    if (files) {
-      const newImages = Array.from(files).filter(file => 
-        file.type.startsWith('image/') && file.size <= 5 * 1024 * 1024
-      );
-      if (newImages.length !== files.length) {
-        toast.warning("Some files were not images or were larger than 5MB", { theme: "colored" });
-      }
-      setImages((prev) => [...prev, ...newImages].slice(0, 10));
-    }
-  };
-
-  const removeImage = (index: number) => {
-    setImages((prev) => prev.filter((_, i) => i !== index));
-  };
+  
 
   useEffect(() => {
     setValue("categories", homeCategories);
     setValue("description", description);
-  }, [homeCategories, description, setValue]);
-
+  }, [homeCategories, description]);
   const submit = async (payload: HomeSchemaType) => {
     setLoading(true);
-    setUploadProgress(0);
-    const user = await supabase.auth.getUser();
-    const imagePaths: string[] = [];
-    
     try {
-      // Upload images with progress tracking
-      for (let i = 0; i < images.length; i++) {
-        const image = images[i];
-        const uniquePath = Date.now() + "_" + generateRandomNumber();
-        const { data: imgData, error: imgErr } = await supabase.storage
-          .from(Env.KanpurRealty_BUCKET)
-          .upload(uniquePath, image, {
-            cacheControl: '3600',
-            upsert: false,
-          });
-        
-        if (imgErr) throw imgErr;
-        
-        imagePaths.push(imgData?.path);
-        setUploadProgress(Math.round(((i + 1) / images.length) * 100));
+      const user = await supabase.auth.getUser();
+      if (images.length === 0) {
+        toast.error("Please upload at least one image", { theme: "colored" });
+        setLoading(false);
+        return;
       }
-
-      // Store home data
+  
+      const uploadedImagePaths: string[] = [];
+  
+      for (const img of images) {
+        const uniquePath = Date.now() + "_" + generateRandomNumber() + "_" + img.name;
+        const { data, error } = await supabase.storage
+          .from(Env.KanpurRealty_BUCKET)
+          .upload(uniquePath, img);
+  
+        if (error) {
+          toast.error(error.message, { theme: "colored" });
+          setLoading(false);
+          return;
+        }
+  
+        if (data?.path) {
+          uploadedImagePaths.push(data.path);
+        }
+      }
+  
       const { error: homeErr } = await supabase.from("homes").insert({
         user_id: user.data.user?.id,
         country: payload.country,
@@ -113,552 +106,357 @@ export default function AddHomeForm() {
         price: payload.price,
         description: payload.description,
         categories: homeCategories,
-        images: imagePaths,
+        images: uploadedImagePaths, // Save array
       });
-      
-      if (homeErr) throw homeErr;
-      
-      toast.success("Home added successfully!", { theme: "colored" });
+  
+      if (homeErr) {
+        toast.error(homeErr.message, { theme: "colored" });
+        setLoading(false);
+        return;
+      }
+  
+      toast.success("Property listed successfully!", { theme: "colored" });
       setTimeout(() => {
         router.push("/dashboard?success=Home added successfully!");
       }, 1500);
-    } catch (error: any) {
-      toast.error(error.message || "An error occurred", { theme: "colored" });
-    } finally {
+    } catch (error) {
+      toast.error("An unexpected error occurred", { theme: "colored" });
       setLoading(false);
-      setUploadProgress(0);
     }
   };
+  
 
-  const handleNext = async (section: string) => {
-    // Validate current section before proceeding
-    let isValid = true;
-    if (activeSection === "basic") {
+  const nextStep = async () => {
+    let isValid = false;
+    
+    if (currentStep === 1) {
       isValid = await trigger(["title", "country", "state", "city"]);
-    } else if (activeSection === "pricing") {
-      isValid = await trigger(["price", "sqft"]);
-    } else if (activeSection === "images") {
-      isValid = images.length > 0;
+    } else if (currentStep === 2) {
+      isValid = await trigger(["price", "description"]);
+    } else if (currentStep === 3) {
+      isValid = images !== null;
       if (!isValid) toast.error("Please upload at least one image", { theme: "colored" });
-    } else if (activeSection === "description") {
-      isValid = description.trim().length > 0;
-      if (!isValid) toast.error("Please add a description", { theme: "colored" });
     }
 
     if (isValid) {
-      setActiveSection(section);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      setCurrentStep(currentStep + 1);
+      setProgress(progress + 25);
     }
   };
 
-  const sectionOrder = ["basic", "pricing", "images", "description", "amenities"];
-  const currentSectionIndex = sectionOrder.indexOf(activeSection);
+  const prevStep = () => {
+    setCurrentStep(currentStep - 1);
+    setProgress(progress - 25);
+  };
+
+  const StepIndicator = ({ step, current }: { step: number; current: number }) => {
+    return (
+      <div className={`flex items-center justify-center w-10 h-10 rounded-full ${current >= step ? "bg-brand text-white" : "bg-gray-100 text-gray-500"}`}>
+        {step}
+      </div>
+    );
+  };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <ToastContainer position="top-right" autoClose={3000} />
+    <div className="max-w-4xl mx-auto px-4 py-8">
+      <ToastContainer position="top-center" autoClose={3000} />
       
-      <div className="flex flex-col md:flex-row gap-8">
-        {/* Sidebar Navigation - Desktop */}
-        <div className="hidden md:block md:w-64 flex-shrink-0">
-          <Card className="sticky top-8">
-            <CardHeader>
-              <CardTitle className="text-xl font-bold text-gray-800">Listing Steps</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              {[
-                { id: "basic", icon: Home, label: "Basic Info" },
-                { id: "pricing", icon: DollarSign, label: "Pricing" },
-                { id: "images", icon: ImageIcon, label: "Images", count: images.length },
-                { id: "description", icon: List, label: "Description" },
-                { id: "amenities", icon: Check, label: "Amenities", count: homeCategories.length },
-              ].map((item) => (
-                <motion.button
-                  key={item.id}
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  onClick={() => setActiveSection(item.id)}
-                  className={`w-full flex items-center justify-between p-3 rounded-lg transition-colors ${
-                    activeSection === item.id ? "bg-blue-50 text-blue-600" : "hover:bg-gray-50"
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <item.icon className="h-5 w-5" />
-                    <span>{item.label}</span>
-                  </div>
-                  {item.count && item.count > 0 && (
-                    <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100">
-                      {item.count}
-                    </Badge>
-                  )}
-                </motion.button>
-              ))}
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Main Form Content */}
-        <div className="flex-1">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-2xl font-bold text-gray-800">Create Your Listing</CardTitle>
-              <CardDescription className="text-gray-600">
-                {currentSectionIndex + 1 === sectionOrder.length 
-                  ? "Finalize your listing" 
-                  : `Step ${currentSectionIndex + 1}: ${activeSection.charAt(0).toUpperCase() + activeSection.slice(1)}`}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleSubmit(submit)} className="space-y-8">
-                <AnimatePresence mode="wait">
-                  {/* Basic Information Section */}
-                  {activeSection === "basic" && (
-                    <motion.div
-                      initial={{ opacity: 0, x: -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: 20 }}
-                      transition={{ duration: 0.3 }}
-                      className="space-y-6"
-                    >
-                      <div className="flex items-center space-x-3">
-                        <div className="bg-blue-100 p-2 rounded-full">
-                          <Home className="h-5 w-5 text-blue-600" />
-                        </div>
-                        <h3 className="text-xl font-semibold text-gray-800">Basic Information</h3>
-                      </div>
-                      
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div>
-                          <Label htmlFor="title" className="block text-sm font-medium text-gray-700 mb-2">
-                            Property Title*
-                          </Label>
-                          <Input
-                            id="title"
-                            placeholder="Beautiful 3-bedroom apartment"
-                            className="w-full"
-                            {...register("title")}
-                          />
-                          {errors?.title?.message && (
-                            <p className="mt-1 text-sm text-red-600">{errors.title.message}</p>
-                          )}
-                        </div>
-                        
-                        <div>
-                          <Label htmlFor="country" className="block text-sm font-medium text-gray-700 mb-2">
-                            Country*
-                          </Label>
-                          <select
-                            id="country"
-                            className="w-full rounded-md border border-gray-300 p-2"
-                            {...register("country")}
-                          >
-                            <option value="">Select a country</option>
-                            {countries.map((item) => (
-                              <option key={item.value} value={item.value}>
-                                {item.label}
-                              </option>
-                            ))}
-                          </select>
-                          {errors?.country?.message && (
-                            <p className="mt-1 text-sm text-red-600">{errors.country.message}</p>
-                          )}
-                        </div>
-                        
-                        <div>
-                          <Label htmlFor="state" className="block text-sm font-medium text-gray-700 mb-2">
-                            State*
-                          </Label>
-                          <Input 
-                            id="state" 
-                            placeholder="California" 
-                            {...register("state")} 
-                          />
-                          {errors?.state?.message && (
-                            <p className="mt-1 text-sm text-red-600">{errors.state.message}</p>
-                          )}
-                        </div>
-                        
-                        <div>
-                          <Label htmlFor="city" className="block text-sm font-medium text-gray-700 mb-2">
-                            City*
-                          </Label>
-                          <Input 
-                            id="city" 
-                            placeholder="Los Angeles" 
-                            {...register("city")} 
-                          />
-                          {errors?.city?.message && (
-                            <p className="mt-1 text-sm text-red-600">{errors.city.message}</p>
-                          )}
-                        </div>
-                      </div>
-                      
-                      <div className="flex justify-end">
-                        <Button
-                          type="button"
-                          onClick={() => handleNext("pricing")}
-                          className="bg-blue-600 hover:bg-blue-700 flex items-center gap-2"
-                        >
-                          Next: Pricing <ArrowRight className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </motion.div>
-                  )}
-                  
-                  {/* Pricing & Details Section */}
-                  {activeSection === "pricing" && (
-                    <motion.div
-                      initial={{ opacity: 0, x: -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: 20 }}
-                      transition={{ duration: 0.3 }}
-                      className="space-y-6"
-                    >
-                      <div className="flex items-center space-x-3">
-                        <div className="bg-blue-100 p-2 rounded-full">
-                          <DollarSign className="h-5 w-5 text-blue-600" />
-                        </div>
-                        <h3 className="text-xl font-semibold text-gray-800">Pricing & Details</h3>
-                      </div>
-                      
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div>
-                          <Label htmlFor="price" className="block text-sm font-medium text-gray-700 mb-2">
-                            Price ($)*
-                          </Label>
-                          <div className="relative">
-                            <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-500">$</span>
-                            <Input
-                              id="price"
-                              type="number"
-                              placeholder="250000"
-                              className="pl-8 w-full"
-                              {...register("price")}
-                            />
-                          </div>
-                          {errors?.price?.message && (
-                            <p className="mt-1 text-sm text-red-600">{errors.price.message}</p>
-                          )}
-                        </div>
-                        
-                        <div>
-                          <Label htmlFor="sqft" className="block text-sm font-medium text-gray-700 mb-2">
-                            Square Feet*
-                          </Label>
-                          <div className="relative">
-                            <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-500">
-                              <Ruler className="h-4 w-4" />
-                            </span>
-                            <Input
-                              id="sqft"
-                              type="number"
-                              placeholder="1200"
-                              className="pl-8 w-full"
-                              {...register("sqft")}
-                            />
-                          </div>
-                          {errors?.sqft?.message && (
-                            <p className="mt-1 text-sm text-red-600">{errors.sqft.message}</p>
-                          )}
-                        </div>
-                      </div>
-                      
-                      <div className="flex justify-between">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => setActiveSection("basic")}
-                          className="flex items-center gap-2"
-                        >
-                          <ArrowLeft className="h-4 w-4" /> Back
-                        </Button>
-                        <Button
-                          type="button"
-                          onClick={() => handleNext("images")}
-                          className="bg-blue-600 hover:bg-blue-700 flex items-center gap-2"
-                        >
-                          Next: Images <ArrowRight className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </motion.div>
-                  )}
-                  
-                  {/* Images Section */}
-                  {activeSection === "images" && (
-                    <motion.div
-                      initial={{ opacity: 0, x: -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: 20 }}
-                      transition={{ duration: 0.3 }}
-                      className="space-y-6"
-                    >
-                      <div className="flex items-center space-x-3">
-                        <div className="bg-blue-100 p-2 rounded-full">
-                          <ImageIcon className="h-5 w-5 text-blue-600" />
-                        </div>
-                        <h3 className="text-xl font-semibold text-gray-800">Property Images</h3>
-                      </div>
-                      
-                      <div
-                        onDragEnter={() => setIsDragging(true)}
-                        onDragLeave={() => setIsDragging(false)}
-                        onDragOver={(e) => e.preventDefault()}
-                        onDrop={onDrop}
-                      >
-                        <Label htmlFor="images" className="block text-sm font-medium text-gray-700 mb-2">
-                          Upload Images (Max 10)*
-                        </Label>
-                        <div className={`mt-1 flex justify-center px-6 pt-8 pb-8 border-2 border-dashed rounded-lg transition-all ${
-                          isDragging ? "border-blue-500 bg-blue-50" : "border-gray-300 bg-gray-50 hover:bg-gray-100"
-                        }`}>
-                          <label htmlFor="images" className="text-center cursor-pointer w-full">
-                            <div className="flex flex-col items-center">
-                              <UploadCloud className={`h-10 w-10 mb-3 transition-colors ${
-                                isDragging ? "text-blue-500" : "text-gray-400"
-                              }`} />
-                              <div className="flex flex-col items-center text-sm">
-                                <span className={`font-medium ${
-                                  isDragging ? "text-blue-600" : "text-blue-500"
-                                }`}>
-                                  {isDragging ? "Drop images here" : "Click to upload"}
-                                </span>
-                                <span className="mt-1 text-gray-600">or drag and drop</span>
-                              </div>
-                              <p className="mt-2 text-xs text-gray-500">PNG, JPG up to 5MB each</p>
-                            </div>
-                            <input
-                              id="images"
-                              type="file"
-                              multiple
-                              accept="image/*"
-                              className="sr-only"
-                              onChange={handleImages}
-                              disabled={images.length >= 10}
-                            />
-                          </label>
-                        </div>
-                        {errors?.images?.message && (
-                          <p className="mt-1 text-sm text-red-600">{errors.images.message}</p>
-                        )}
-                        
-                        {/* Image Previews */}
-                        {images.length > 0 && (
-                          <div className="mt-6">
-                            <Label className="block text-sm font-medium text-gray-700 mb-3">
-                              Selected Images ({images.length}/10)
-                            </Label>
-                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-                              {images.map((image, index) => (
-                                <motion.div 
-                                  key={index} 
-                                  className="relative group"
-                                  initial={{ opacity: 0, scale: 0.9 }}
-                                  animate={{ opacity: 1, scale: 1 }}
-                                  transition={{ duration: 0.2 }}
-                                >
-                                  <div className="aspect-square overflow-hidden rounded-lg border border-gray-200">
-                                    <img
-                                      src={URL.createObjectURL(image)}
-                                      alt={`Preview ${index + 1}`}
-                                      className="h-full w-full object-cover hover:scale-105 transition-transform"
-                                    />
-                                  </div>
-                                  <button
-                                    type="button"
-                                    className="absolute top-2 right-2 bg-red-500 text-white p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
-                                    onClick={() => removeImage(index)}
-                                  >
-                                    <X className="h-3 w-3" />
-                                  </button>
-                                  {index === 0 && (
-                                    <div className="absolute bottom-2 left-2 bg-white/90 text-xs font-medium px-2 py-0.5 rounded">
-                                      Featured
-                                    </div>
-                                  )}
-                                </motion.div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                      
-                      <div className="flex justify-between">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => setActiveSection("pricing")}
-                          className="flex items-center gap-2"
-                        >
-                          <ArrowLeft className="h-4 w-4" /> Back
-                        </Button>
-                        <Button
-                          type="button"
-                          onClick={() => handleNext("description")}
-                          className="bg-blue-600 hover:bg-blue-700 flex items-center gap-2"
-                        >
-                          Next: Description <ArrowRight className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </motion.div>
-                  )}
-                  
-                  {/* Description Section */}
-                  {activeSection === "description" && (
-                    <motion.div
-                      initial={{ opacity: 0, x: -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: 20 }}
-                      transition={{ duration: 0.3 }}
-                      className="space-y-6"
-                    >
-                      <div className="flex items-center space-x-3">
-                        <div className="bg-blue-100 p-2 rounded-full">
-                          <List className="h-5 w-5 text-blue-600" />
-                        </div>
-                        <h3 className="text-xl font-semibold text-gray-800">Property Description</h3>
-                      </div>
-                      
-                      <div>
-                        <Label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-2">
-                          Detailed Description*
-                        </Label>
-                        <ReactQuill
-                          theme="snow"
-                          value={description}
-                          onChange={setDescription}
-                          className="bg-white rounded-lg border border-gray-300"
-                          placeholder="Describe your property in detail (features, neighborhood, amenities, etc.)..."
-                          modules={{
-                            toolbar: [
-                              [{ 'header': [1, 2, false] }],
-                              ['bold', 'italic', 'underline', 'strike', 'blockquote'],
-                              [{'list': 'ordered'}, {'list': 'bullet'}],
-                              ['link', 'image'],
-                              ['clean']
-                            ]
-                          }}
-                        />
-                        {errors?.description?.message && (
-                          <p className="mt-1 text-sm text-red-600">{errors.description.message}</p>
-                        )}
-                      </div>
-                      
-                      <div className="flex justify-between">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => setActiveSection("images")}
-                          className="flex items-center gap-2"
-                        >
-                          <ArrowLeft className="h-4 w-4" /> Back
-                        </Button>
-                        <Button
-                          type="button"
-                          onClick={() => handleNext("amenities")}
-                          className="bg-blue-600 hover:bg-blue-700 flex items-center gap-2"
-                        >
-                          Next: Amenities <ArrowRight className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </motion.div>
-                  )}
-                  
-                  {/* Amenities Section */}
-                  {activeSection === "amenities" && (
-                    <motion.div
-                      initial={{ opacity: 0, x: -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: 20 }}
-                      transition={{ duration: 0.3 }}
-                      className="space-y-6"
-                    >
-                      <div className="flex items-center space-x-3">
-                        <div className="bg-blue-100 p-2 rounded-full">
-                          <Check className="h-5 w-5 text-blue-600" />
-                        </div>
-                        <h3 className="text-xl font-semibold text-gray-800">Amenities & Features</h3>
-                      </div>
-                      
-                      <div>
-                        <Label className="block text-sm font-medium text-gray-700 mb-3">
-                          Select all that apply
-                        </Label>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                          {categories.map((item) => (
-                            <motion.div 
-                              key={item.name} 
-                              whileHover={{ scale: 1.02 }}
-                              className="flex items-center space-x-3 p-3 border rounded-lg hover:border-blue-300 hover:bg-blue-50 transition-colors"
-                            >
-                              <div className="flex items-center h-5">
-                                <input
-                                  type="checkbox"
-                                  id={item.name}
-                                  checked={homeCategories.includes(item.name)}
-                                  onChange={(e) => {
-                                    if (e.target.checked) {
-                                      setHomeCategories([...homeCategories, item.name]);
-                                    } else {
-                                      setHomeCategories(
-                                        homeCategories.filter((cat) => cat !== item.name)
-                                      );
-                                    }
-                                  }}
-                                  value={item.name}
-                                  className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
-                                />
-                              </div>
-                              <label htmlFor={item.name} className="text-sm text-gray-700 cursor-pointer">
-                                {item.name}
-                              </label>
-                            </motion.div>
-                          ))}
-                        </div>
-                        {errors?.categories?.message && (
-                          <p className="mt-1 text-sm text-red-600">{errors.categories.message}</p>
-                        )}
-                      </div>
-                      
-                      <div className="flex justify-between pt-4">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => setActiveSection("description")}
-                          className="flex items-center gap-2"
-                        >
-                          <ArrowLeft className="h-4 w-4" /> Back
-                        </Button>
-                        <motion.button
-                          type="submit"
-                          whileHover={{ scale: 1.02 }}
-                          whileTap={{ scale: 0.98 }}
-                          className="bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-600 shadow-md hover:shadow-lg text-white px-6 py-3 rounded-lg flex items-center gap-2 disabled:opacity-70"
-                          disabled={loading}
-                        >
-                          {loading ? (
-                            <>
-                              <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                              </svg>
-                              Processing...
-                            </>
-                          ) : (
-                            <>
-                              <CheckCircle2 className="h-5 w-5" />
-                              Submit Listing
-                            </>
-                          )}
-                        </motion.button>
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </form>
-            </CardContent>
-          </Card>
+      {/* Progress Bar */}
+      <div className="mb-8">
+        <Progress value={progress} className="h-2 bg-gray-200" />
+        <div className="flex justify-between mt-4">
+          <div className={`text-center ${currentStep >= 1 ? "text-brand font-medium" : "text-gray-500"}`}>
+            <Home className="mx-auto mb-1" size={20} />
+            <span>Basic Info</span>
+          </div>
+          <div className={`text-center ${currentStep >= 2 ? "text-brand font-medium" : "text-gray-500"}`}>
+            <DollarSign className="mx-auto mb-1" size={20} />
+            <span>Pricing</span>
+          </div>
+          <div className={`text-center ${currentStep >= 3 ? "text-brand font-medium" : "text-gray-500"}`}>
+            <ImageIcon className="mx-auto mb-1" size={20} />
+            <span>Images</span>
+          </div>
+          <div className={`text-center ${currentStep >= 4 ? "text-brand font-medium" : "text-gray-500"}`}>
+            <ListChecks className="mx-auto mb-1" size={20} />
+            <span>Features</span>
+          </div>
         </div>
       </div>
+
+      <Card className="border-0 shadow-lg">
+        <CardHeader>
+          <CardTitle className="text-2xl font-bold text-brand">
+            {currentStep === 1 && "Property Basic Information"}
+            {currentStep === 2 && "Pricing & Description"}
+            {currentStep === 3 && "Add Property Images"}
+            {currentStep === 4 && "Select Property Features"}
+          </CardTitle>
+          <CardDescription>
+            {currentStep === 1 && "Tell us about your property location and title"}
+            {currentStep === 2 && "Set your price and describe your property"}
+            {currentStep === 3 && "Upload high-quality images of your property"}
+            {currentStep === 4 && "Select all the features your property offers"}
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent>
+          <form onSubmit={handleSubmit(submit)}>
+            {/* Step 1: Basic Information */}
+            {currentStep === 1 && (
+              <div className="grid grid-cols-1 gap-6">
+                <div className="space-y-2">
+                  <Label htmlFor="title" className="text-sm font-medium">Property Title*</Label>
+                  <Input
+                    id="title"
+                    placeholder="Beautiful 3-bedroom apartment in downtown"
+                    className="focus-visible:ring-brand"
+                    onChange={(e) => setValue("title", e.target.value)}
+                  />
+                  {errors?.title?.message && (
+                    <p className="text-sm font-medium text-destructive">{errors.title.message}</p>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="countries" className="text-sm font-medium">Country*</Label>
+                    <Select 
+                      onValueChange={(value) => setValue("country", value)}
+                      defaultValue={getValues("country")}
+                    >
+                      <SelectTrigger className="focus-visible:ring-brand">
+                        <SelectValue placeholder="Select country" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {countries.map((item) => (
+                          <SelectItem key={item.value} value={item.value}>
+                            {item.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {errors?.country?.message && (
+                      <p className="text-sm font-medium text-destructive">{errors.country.message}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="state" className="text-sm font-medium">State/Province*</Label>
+                    <Input 
+                      id="state" 
+                      placeholder="California" 
+                      {...register("state")} 
+                      className="focus-visible:ring-brand"
+                    />
+                    {errors?.state?.message && (
+                      <p className="text-sm font-medium text-destructive">{errors.state.message}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="city" className="text-sm font-medium">City*</Label>
+                    <Input 
+                      id="city" 
+                      placeholder="Los Angeles" 
+                      {...register("city")} 
+                      className="focus-visible:ring-brand"
+                    />
+                    {errors?.city?.message && (
+                      <p className="text-sm font-medium text-destructive">{errors.city.message}</p>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Step 2: Pricing & Description */}
+            {currentStep === 2 && (
+              <div className="grid grid-cols-1 gap-6">
+                <div className="space-y-2">
+                  <Label htmlFor="price" className="text-sm font-medium">Price (USD)*</Label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-2.5 text-gray-500">$</span>
+                    <Input
+                      id="price"
+                      type="number"
+                      placeholder="250000"
+                      className="pl-8 focus-visible:ring-brand"
+                      {...register("price")}
+                    />
+                  </div>
+                  {errors?.price?.message && (
+                    <p className="text-sm font-medium text-destructive">{errors.price.message}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Property Description*</Label>
+                  <ReactQuill
+                    theme="snow"
+                    value={description}
+                    onChange={setDescription}
+                    placeholder="Describe your property in detail..."
+                    className="rounded-lg border border-input focus-within:ring-2 focus-within:ring-brand"
+                    modules={{
+                      toolbar: [
+                        [{ 'header': [1, 2, false] }],
+                        ['bold', 'italic', 'underline', 'strike'],
+                        [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                        ['link', 'image'],
+                        ['clean']
+                      ],
+                    }}
+                  />
+                  {errors?.description?.message && (
+                    <p className="text-sm font-medium text-destructive">{errors.description.message}</p>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Step 3: Image Upload */}
+            {currentStep === 3 && (
+              <div className="space-y-6">
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Property Image*</Label>
+                  <label
+                    htmlFor="image"
+                    className="flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer hover:bg-gray-50 transition-colors"
+                  >
+               {imagePreviews && imagePreviews.length > 0 && (
+  <div className="grid grid-cols-2 gap-4 w-full h-full">
+    {imagePreviews.map((imgSrc, index) => (
+      <div key={index} className="relative w-full h-48">
+        <img 
+          src={imgSrc} 
+          alt={`Preview ${index + 1}`} 
+          className="h-full w-full object-cover rounded-lg"
+        />
+        <div className="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
+          <span className="text-white font-medium">Change Image</span>
+        </div>
+      </div>
+    ))}
+  </div>
+)}
+
+                    
+                      <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                        <ImagePlus className="w-12 h-12 mb-3 text-gray-400" />
+                        <p className="text-lg text-gray-500">
+                          <span className="font-semibold">Click to upload</span> or drag and drop
+                        </p>
+                        <p className="text-sm text-gray-500">PNG, JPG (MAX. 5MB)</p>
+                      </div>
+                 
+              <Input
+  type="file"
+  accept="image/*"
+  multiple
+  onChange={handleImage}
+/>
+
+                  </label>
+                  {errors?.images?.message && (
+                    <p className="text-sm font-medium text-destructive">{errors.images.message}</p>
+                  )}
+                </div>
+
+                <div className="bg-blue-50 p-4 rounded-lg">
+                  <h4 className="font-medium text-blue-800 mb-2">Image Tips</h4>
+                  <ul className="text-sm text-blue-700 list-disc pl-5 space-y-1">
+                    <li>Use high-quality images (minimum 1200x800 pixels)</li>
+                    <li>Show the main living areas and exterior</li>
+                    <li>Use natural lighting when possible</li>
+                    <li>Avoid using filters or heavy editing</li>
+                  </ul>
+                </div>
+              </div>
+            )}
+
+            {/* Step 4: Features */}
+            {currentStep === 4 && (
+              <div className="space-y-6">
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Property Features*</Label>
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 mt-3">
+                    {categories.map((item) => (
+                      <div className="flex items-center space-x-2" key={item.name}>
+                        <Checkbox
+                          id={item.name}
+                          checked={(homeCategories as string[]).includes(item.name)}
+                          onCheckedChange={(checked) => {
+                            if (checked) {
+                              setHomeCategories([...homeCategories, item.name]);
+                            } else {
+                              setHomeCategories(homeCategories.filter(cat => cat !== item.name));
+                            }
+                          }}
+                          className="data-[state=checked]:bg-brand data-[state=checked]:border-brand"
+                        />
+                        <Label htmlFor={item.name} className="text-sm font-medium leading-none">
+                          {item.name}
+                        </Label>
+                      </div>
+                    ))}
+                  </div>
+                  {errors?.categories?.message && (
+                    <p className="text-sm font-medium text-destructive">{errors.categories.message}</p>
+                  )}
+                </div>
+
+                <div className="bg-green-50 p-4 rounded-lg">
+                  <h4 className="font-medium text-green-800 mb-2">Almost Done!</h4>
+                  <p className="text-sm text-green-700">
+                    Review your information before submitting. You'll be able to edit these details later if needed.
+                  </p>
+                </div>
+              </div>
+            )}
+          </form>
+        </CardContent>
+
+        <CardFooter className="flex justify-between">
+          {currentStep > 1 ? (
+            <Button 
+              variant="outline" 
+              onClick={prevStep}
+              className="gap-1"
+            >
+              <ArrowLeft size={16} />
+              Previous
+            </Button>
+          ) : (
+            <div></div>
+          )}
+
+          {currentStep < 4 ? (
+            <Button 
+              onClick={nextStep}
+              className="gap-1"
+            >
+              Next
+              <ArrowRight size={16} />
+            </Button>
+          ) : (
+            <Button 
+              onClick={handleSubmit(submit)}
+              className="gap-1 bg-green-600 hover:bg-green-700"
+              disabled={loading}
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Processing...
+                </>
+              ) : (
+                "List My Property"
+              )}
+            </Button>
+          )}
+        </CardFooter>
+      </Card>
     </div>
   );
 }

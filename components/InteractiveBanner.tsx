@@ -1,5 +1,6 @@
 "use client"
 
+import Link from 'next/link';
 import React, { useState } from 'react';
 import { FaDownload, FaHome, FaPlusCircle, FaTools, FaPhone, FaChevronDown, FaBars, FaTimes } from 'react-icons/fa';
 
@@ -41,23 +42,13 @@ const Page: React.FC = () => {
                 </div>
               </div>
               
-              <div className="relative group">
-                <a href="#" className="flex items-center text-black hover:text-white transition-colors font-medium">
-                  <FaHome className="mr-2" />
-                  Properties
-                  <FaChevronDown className="ml-1 text-xs" />
-                </a>
-                <div className="absolute hidden group-hover:block bg-white shadow-lg rounded-md mt-2 py-2 w-48">
-                  <a href="#" className="block px-4 py-2 text-black-700 hover:bg-gray-100">Residential</a>
-                  <a href="#" className="block px-4 py-2 text-black-700 hover:bg-gray-100">Commercial</a>
-                  <a href="#" className="block px-4 py-2 text-black-700 hover:bg-gray-100">Vacation Homes</a>
-                </div>
-              </div>
+         
               
-              <a href="#" className="flex items-center text-black-700 hover:text-white-600 transition-colors font-medium">
+              <a href="subscription" className="flex items-center text-black-700 hover:text-white-600 transition-colors font-medium">
                 <FaPlusCircle className="mr-2" />
                 Post Your Property
               </a>
+           
               
               <div className="relative group">
                 <a href="#" className="flex items-center text-black-700 hover:text-white transition-colors font-medium">
@@ -71,11 +62,15 @@ const Page: React.FC = () => {
                   <a href="#" className="block px-4 py-2 text-black-700 hover:bg-gray-100">Financing</a>
                 </div>
               </div>
+              <Link href="/aboutus" className="flex items-center text-black-700 hover:text-white-600 transition-colors font-medium">
+  <FaPlusCircle className="mr-2" />
+  About Us
+</Link>
             </div>
             
             {/* Contact Button */}
             <div className="hidden md:block">
-              <a href="#" className="flex items-center bg-blue-600 text-white px-6 py-2 rounded-full hover:bg-blue-700 transition duration-300 font-medium">
+              <a href="contact" className="flex items-center bg-blue-600 text-white px-6 py-2 rounded-full hover:bg-blue-700 transition duration-300 font-medium">
                 <FaPhone className="mr-2" />
                 Contact us
               </a>

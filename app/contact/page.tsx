@@ -1,125 +1,106 @@
-// app/contact/page.tsx
+'use client';
 import React from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faPhone, faEnvelope } from '@fortawesome/free-solid-svg-icons';
-import { faInstagram } from '@fortawesome/free-brands-svg-icons';
+
+
+
+import { motion } from 'framer-motion';
 import Navbar from '@/components/base/Navbar';
+import { FaEnvelope, FaFacebook, FaPhone } from 'react-icons/fa';
 
 const ContactUs: React.FC = () => {
   return (
-    <div
-      className="flex flex-col items-center justify-center p-6"
-      style={{
-        backgroundImage: 'url("/path/to/your/background-image.jpg")',
-        backgroundSize: 'cover',
-        height: '100vh',
-      }}
-    >
-      <h1 className="text-black text-4xl font-bold" style={{ marginTop: '0cm' }}>
-        Contact Our Team
-      </h1>
-      <p className="text-gray-600 text-center mt-2">
-        Got any questions about the product or scaling on our platform? We're here to help.
-      </p>
-      <p className="text-gray-600 text-center mt-2">
-        Chat to our friendly team 24/7 and get onboard in less than 5 minutes.
-      </p>
+    <div className="min-h-screen bg-gray-100 flex flex-col">
+    
 
-      <div className="mt-4 flex w-full max-w-5xl"> {/* Adjusted container for form and contact sections */}
-        <div className="w-3/5">
-          <form>
-            <div className="grid grid-cols-1 gap-3"> {/* Reduced gap for compactness */}
-              <div className="flex justify-between items-center">
-                <label className="text-s font-bold">First Name</label>
-                <label className="text-s font-bold align-left">Last Name</label>
-              </div>
-              <div className="flex justify-between">
+      <div className="flex flex-1 items-center justify-center p-6">
+        <motion.div 
+          className="flex flex-col md:flex-row bg-white shadow-2xl rounded-2xl overflow-hidden w-full max-w-6xl"
+          initial={{ opacity: 0, y: 30 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+        >
+          
+          {/* Left - Form */}
+          <div className="flex-1 p-8">
+            <h2 className="text-3xl font-bold text-gray-800 mb-2">Contact Our Team</h2>
+            <p className="text-gray-500 mb-6">Got questions? We're here to help, 24/7. Let's get in touch!</p>
+
+            <form className="space-y-4">
+              <div className="flex gap-4">
                 <input
-                  type="text-s font-bold"
-                  placeholder="First name"
-                  className="p-2.5 border border-gray-300 rounded w-1/2 mr-1 text-xs" // Reduced padding and font size
+                  type="text"
+                  placeholder="First Name"
+                  className="flex-1 p-3 border rounded-lg focus:ring-2 focus:ring-blue-400 outline-none text-sm"
                   required
                 />
                 <input
-                  type="text-s font-bold"
-                  placeholder="Last name"
-                  className="p-2.5 border border-gray-300 rounded w-1/2 text-xs" // Reduced padding and font size
+                  type="text"
+                  placeholder="Last Name"
+                  className="flex-1 p-3 border rounded-lg focus:ring-2 focus:ring-blue-400 outline-none text-sm"
                   required
                 />
               </div>
-              <label className="text-s font-bold">Email</label>
+
               <input
                 type="email"
                 placeholder="you@company.com"
-                className="p-2.5 border border-gray-300 rounded text-xs" // Reduced padding and font size
+                className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-400 outline-none text-sm"
                 required
               />
-              <label className="text-s font-bold">Phone Number</label>
+
               <input
                 type="tel"
-                placeholder="US +1 (555) 000-0000"
-                className="p-2.5 border border-gray-300 rounded text-xs" // Reduced padding and font size
+                placeholder="+1 (555) 000-0000"
+                className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-400 outline-none text-sm"
                 required
               />
-              <label className="text-s font-bold">Message</label>
+
               <textarea
                 placeholder="Leave us a message..."
-                className="p-2.5 border border-gray-300 rounded h-24 text-xs" // Reduced padding and font size
+                className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-400 outline-none text-sm h-28"
                 required
               />
-            </div>
 
-            <div className="mt-2">
-              <h2 className="text-xs font-semibold">Services</h2>
-              <div className="grid grid-cols-3 gap-2 mt-1"> {/* Adjusted to 3 columns */}
-                <label className="flex items-center">
-                  <input type="checkbox" className="mr-1" /> Buy
-                </label>
-                <label className="flex items-center">
-                  <input type="checkbox" className="mr-1" /> Sell
-                </label>
-                <label className="flex items-center">
-                  <input type="checkbox" className="mr-1" /> Rent
-                </label>
-                <label className="flex items-center">
-                  <input type="checkbox" className="mr-1" /> Residential
-                </label>
-                <label className="flex items-center">
-                  <input type="checkbox" className="mr-1" /> Commercial
-                </label>
-                <label className="flex items-center">
-                  <input type="checkbox" className="mr-1" /> Other
-                </label>
+              {/* Services */}
+              <div>
+                <h3 className="text-sm font-semibold mb-2">Interested in</h3>
+                <div className="grid grid-cols-2 gap-2 text-sm">
+                  {['Buy', 'Sell', 'Rent', 'Residential', 'Commercial', 'Other'].map((service) => (
+                    <label key={service} className="flex items-center gap-2 cursor-pointer">
+                      <input type="checkbox" className="accent-blue-500" /> {service}
+                    </label>
+                  ))}
+                </div>
               </div>
+
+              <motion.button
+                type="submit"
+                className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:scale-105 transition transform duration-300 text-white font-semibold py-3 rounded-lg mt-4"
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+              >
+                Send Message
+              </motion.button>
+            </form>
+          </div>
+
+          {/* Right - Contact Info */}
+          <div className="flex-1 bg-gradient-to-br from-blue-400 to-indigo-600 text-white p-8 flex flex-col justify-between">
+            <div>
+              <h2 className="text-2xl font-bold mb-6">Let's Connect</h2>
+
+      
             </div>
-            
-            <button type="submit" className="bg-black text-white mt-4 p-2.5 rounded w-full text-s">
-              Send Message
-            </button>
-          </form>
-        </div>
 
-        <div className="w-2/5 flex flex-col ml-4"> {/* Right section for chat and contact info */}
-          <div className="text-center">
-            <h2 className="text-s font-bold mt-2">Chat with us</h2>
-            <p className="font-bold text-xs">Speak to our friendly team via live chat.</p>
-            <p><button className="font-bold mt-2 text-blue-500 text-xs">Call Us</button></p>
-            <p> <button className="font-bold mt-2 text-blue-500 text-xs">Shoot us an email</button></p>
-            <p> <button className="font-bold mt-2 text-blue-500 text-xs">Message us on Instagram</button></p>
+            <div className="mt-6">
+              <h3 className="font-semibold mb-2 text-sm">Visit Us</h3>
+              <p className="text-xs leading-5">
+                Defence Ave, Defence Colony, Jajmau, <br /> Kanpur, Uttar Pradesh
+              </p>
+            </div>
           </div>
 
-          <div className="text-center mt-4">
-            <h2 className="text-s font-bold mt-2">Call us</h2>
-            <p className="font-bold text-xs">Call our team Mon-Fri from 8am to 5pm.</p>
-            <p className="font-bold text-blue-500 text-xs">+91 8004959778</p>
-          </div>
-
-          <div className="text-center mt-4">
-            <h2 className="text-s font-bold mt-2">Visit us</h2>
-            <p className="font-bold text-xs">Chat to us in person at our Jajmau, Kanpur Office</p>
-            <p className="font-bold text-blue-500 text-xs">Defence ave, defence colony, jajmau, kanpur, uttar pradesh</p>
-          </div>
-        </div>
+        </motion.div>
       </div>
     </div>
   );

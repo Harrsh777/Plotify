@@ -95,7 +95,7 @@ export default function HomeCard({
                     : home.price}
                 </p>
                 <button
-                  className="mt-3 w-full py-2 rounded-full bg-yellow-600 hover:bg-yellow-700 transition-all duration-300 text-sm font-semibold"
+                  className="mt-3 w-full py-2 rounded-full bg-blue-600 hover:bg-blue-700 transition-all duration-300 text-sm font-semibold"
                 >
                   Details
                 </button>

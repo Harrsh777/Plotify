@@ -7,7 +7,7 @@ const ContactButton: React.FC = () => {
   const router = useRouter();
 
   const handleContactClick = () => {
-    router.push("/contact"); // Redirect to the Contact Us page
+    router.push("/subscription"); // Redirect to the Contact Us page
   };
 
   return (
@@ -22,7 +22,7 @@ const ContactButton: React.FC = () => {
 
 // Define the button styles
 const buttonStyle: React.CSSProperties = {
-  backgroundColor: "green", // Change this color as per your design
+  backgroundColor: "blue-200", // Change this color as per your design
   color: "#ffffff",
   padding: "12px 25px",
   border: "none",

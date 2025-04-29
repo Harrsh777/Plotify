@@ -269,7 +269,7 @@ export default async function ShowHome({ params }: { params: { id: string } }) {
       {/* Floating Elements */}
       <ChatAssistant />
       <FloatingBookAVisit />
-      <WhatsAppButton />
+  
     </div>
   );
 }

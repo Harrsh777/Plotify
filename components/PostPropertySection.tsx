@@ -41,7 +41,7 @@ export default function RealEstateSection() {
       description: "Maximize your property's value before it hits the market.",
       icon: <FaChartLine className="text-2xl text-white" />,
       color: "from-purple-500 to-purple-700",
-      action: () => window.location.href = "/addhome"
+      action: () => window.location.href = "/subscription"
     }
   ];
 

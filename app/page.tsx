@@ -1,5 +1,4 @@
 import React from "react";
-import Head from "next/head";  // <-- Add this line
 import { createServerComponentClient } from "@supabase/auth-helpers-nextjs";
 import { cookies } from "next/headers";
 import InteractiveBanner from "@/components/InteractiveBanner";
@@ -39,15 +38,12 @@ import { TracingBeamDemo } from "./Tracingbeam";
 import VisionPage from "./vision";
 import AITextAssistant from "@/components/base/ChatAssistant";
 import PropertyMatchmaking from "./Tinder/page";
+import Head from "next/head";
+import HomeClientWrapper from "@/components/ClientWrapper";
 
-export default async function Home({
-  searchParams,
-}: {
-  searchParams?: { [key: string]: string | undefined };
-}) {
+export default async function Home({ searchParams }: { searchParams?: { [key: string]: string | undefined } }) {
   const supabase = createServerComponentClient({ cookies });
 
-  // Query to fetch general homes data
   const query = supabase
     .from("homes")
     .select("id, images, title, country, city, price, users (metadata->name)");
@@ -61,7 +57,6 @@ export default async function Home({
 
   const { data: homes } = await query;
 
-  // Query to fetch trending properties
   const trendingQuery = supabase
     .from("homes")
     .select("id, images, title, country, city, price, users (metadata->name)")
@@ -87,74 +82,67 @@ export default async function Home({
   }));
 
   return (
-    <div>
-      <Naavbar/>
-      <InteractiveBanner />
-      <Homebar />
-      <FloatingBookAVisit/>
-<AITextAssistant/>
-      <Toast />
-      <Head>
-        <title>PLOTIFY™ Official Site | Buy/Sell/Rent Properties</title>
-        <meta
-          name="description"
-          content="Leading real estate platform in Kanpur offering a wide range of residential and commercial properties. Whether you're buying, renting, or investing, explore property listings, market trends, and price predictions. Trusted by Kanpur home buyers, real estate investors, and those seeking flats, plots, or commercial spaces. Featuring affordable housing, luxury flats, and new property developments. Get expert real estate insights and personalized services. Your go-to platform for Kanpur realty, whether you're searching for properties for sale or rental options in the Kanpur real estate market."
-        />
-        <link rel="icon" href="/favicon.ico" />
+    <HomeClientWrapper> {/* Wrap your page inside this */}
+      <div>
+        <Naavbar />
+        <InteractiveBanner />
+        <Homebar />
+        <FloatingBookAVisit />
+        <AITextAssistant />
+        <Toast />
+        <Head>
+          <title>PLOTIFY™ Official Site | Buy/Sell/Rent Properties</title>
+          <meta
+            name="description"
+            content="Leading real estate platform in Kanpur offering a wide range of residential and commercial properties. Whether you're buying, renting, or investing, explore property listings, market trends, and price predictions. Trusted by Kanpur home buyers, real estate investors, and those seeking flats, plots, or commercial spaces. Featuring affordable housing, luxury flats, and new property developments. Get expert real estate insights and personalized services. Your go-to platform for Kanpur realty, whether you're searching for properties for sale or rental options in the Kanpur real estate market."
+          />
+          <link rel="icon" href="/favicon.ico" />
+        </Head>
 
-      </Head>
-    
-
-      <div className="px-10 mt-[-150px] width-full">
-        <Categories />
-      </div>
-
-      <HomeCardList homes={homes} />
-
-      <ScrollSearchBar session={null} />
-     
-      <PropertyTypesSection />
-      <VisionPage/>
-    
-
-      {trendingHomesWithImage && trendingHomesWithImage.length > 0 ? (
-        <TrendingProperties trendingHomes={trendingHomesWithImage} />
-      ) : (
-        <div className="text-center mt-4">
-          <h1 className="text-brand font-bold text-2xl">
-            No Trending Properties found!
-          </h1>
+        <div className="px-10 mt-[-150px] width-full">
+          <Categories />
         </div>
-      )}
-          
-          <RealEstateSection />
-      <Example/>
-   
 
-      <PostPropertySection />
+        <HomeCardList homes={homes} />
 
-      {underConstructionWithImage && underConstructionWithImage.length > 0 && (
-        <UnderConstructionProjects
-          underConstructionHomes={underConstructionWithImage}
-        />
-      )}
-       <BenefitsSection />
-       <PropertyMatchmaking/>
-      <TracingBeamDemo/>
-      <ContactSection />
-      <PricePrediction />
-      <FAQSection />
+        <ScrollSearchBar session={null} />
 
-      
-      <div className="container mx-auto mt-10 mb-10">
-        <AreaConverter />
+        <PropertyTypesSection />
+        <PostPropertySection />
+
+        {trendingHomesWithImage && trendingHomesWithImage.length > 0 ? (
+          <TrendingProperties trendingHomes={trendingHomesWithImage} />
+        ) : (
+          <div className="text-center mt-4">
+            <h1 className="text-brand font-bold text-2xl">
+              No Trending Properties found!
+            </h1>
+          </div>
+        )}
+
+        <RealEstateSection />
+        <Example />
+        <VisionPage />
+
+        {underConstructionWithImage && underConstructionWithImage.length > 0 && (
+          <UnderConstructionProjects underConstructionHomes={underConstructionWithImage} />
+        )}
+        <BenefitsSection />
+        <PropertyMatchmaking />
+        <TracingBeamDemo />
+        <ContactSection />
+        <PricePrediction />
+        <FAQSection />
+
+        <div className="container mx-auto mt-10 mb-10">
+          <AreaConverter />
+        </div>
+        <HelpSection />
+        <NeighborhoodVibeScore />
+
+        <ReviewSection />
+        <Footer />
       </div>
-      <HelpSection />
-      <NeighborhoodVibeScore/>
-
-      
-      <ReviewSection />
-      <Footer />
-    </div>
+    </HomeClientWrapper>
   );
 }

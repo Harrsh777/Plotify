@@ -132,7 +132,7 @@ const ScrollSearchBar = ({ session }: { session: object | null }) => {
           <div className="ml-auto flex items-center space-x-4">
             <button
               className="bg-blue-500 hover:bg-blue-700 text-white px-4 py-2 rounded-md transition-colors flex items-center"
-              onClick={() => router.push('/addhome')}
+              onClick={() => router.push('/subscription')}
             >
               Post Property <span className="ml-2 bg-white text-blue-500 px-2 rounded-md text-sm">FREE</span>
             </button>

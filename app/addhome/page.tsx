@@ -1,97 +1,145 @@
+
+'use client';
+
 import AddHomeForm from "@/components/AddHomeForm";
+
 import Counter from "@/components/common/Counter";
-import FloatingContactButton from "@/components/FloatingBookAVisit";
 import { generateRandomNumber } from "@/lib/utils";
 import Image from "next/image";
-import React from "react";
+import React, { useState, useEffect } from "react";
+import { motion } from "framer-motion";
+import { Home, DollarSign, TrendingUp, MapPin } from "lucide-react";
 
 export default function AddHome() {
-  return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Floating action button */}
-      <FloatingContactButton />
-      
-      {/* Hero section with gradient background */}
-      <div className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-blue-400 opacity-10"></div>
-        
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          <div className="grid grid-cols-1 lg:grid-cols-10 gap-8 items-start"> {/* Changed to 10-column grid */}
-            {/* Left side - Visual content (30%) */}
-            <div className="lg:col-span-3 space-y-8"> {/* Takes 3/10 columns (30%) */}
-              <div className="space-y-4">
-                <h1 className="text-4xl md:text-5xl font-bold text-gray-900 leading-tight">
-                  List your property on <span className="text-blue-600">Plotify</span>
-                </h1>
-                <p className="text-lg text-gray-600">
-                  Join thousands of hosts earning extra income with their properties
-                </p>
-              </div>
-              
-              <div className="bg-white p-6 rounded-xl shadow-lg border border-gray-100">
-                <div className="flex items-center space-x-4">
-                  <div className="bg-blue-100 p-3 rounded-full">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-medium text-gray-500">Potential earnings</h3>
-                    <div className="flex items-center space-x-2">
-                      <Counter 
-                        num={generateRandomNumber()} 
-                        className="text-3xl font-bold text-gray-900" 
-                        duration={1500}
-                      />
-                      <span className="text-xl text-gray-600">per night</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              
-              {/* Image gallery */}
-              <div className="grid grid-cols-2 gap-4">
-                <div className="relative h-48 rounded-xl overflow-hidden shadow-lg transform hover:scale-105 transition-transform duration-300">
-                  <Image
-                    src="/images/home_img.jpeg"
-                    alt="Luxury apartment"
-                    fill
-                    className="object-cover"
-                    priority
-                    sizes="(max-width: 768px) 100vw, 30vw"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent"></div>
-                </div>
-                <div className="relative h-48 rounded-xl overflow-hidden shadow-lg transform hover:scale-105 transition-transform duration-300">
-                  <Image
-                    src="/images/home_img1.jpeg"
-                    alt="Modern living room"
-                    fill
-                    className="object-cover"
-                    priority
-                    sizes="(max-width: 768px) 100vw, 30vw"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent"></div>
-                </div>
-              </div>
-            </div>
-            
-            {/* Right side - Form (70%) */}
-            <div className="lg:col-span-7"> {/* Takes 7/10 columns (70%) */}
-              <div className="bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-100 h-full">
-                <div className="p-1 bg-gradient-to-r from-blue-600 to-blue-400"></div>
-                <div className="p-8">
-                  <h2 className="text-2xl font-bold text-gray-900 mb-2">Create your listing</h2>
-                  <p className="text-gray-600 mb-6">Fill in the details to get started</p>
-                  <AddHomeForm />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      
+  const [earnings, setEarnings] = useState(0);
+  const [isAnimating, setIsAnimating] = useState(false);
 
+  useEffect(() => {
+    // Initial random earnings
+    setEarnings(generateRandomNumber());
+    
+    // Animate earnings every 5 seconds
+    const interval = setInterval(() => {
+      setIsAnimating(true);
+      setTimeout(() => {
+        setEarnings(generateRandomNumber());
+        setIsAnimating(false);
+      }, 500);
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-brand/10">
+      
+      <div className="container mx-auto px-4 py-12">
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+          className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center"
+        >
+          {/* Left Content */}
+          <div className="space-y-8">
+            <div className="space-y-4">
+              <motion.h1 
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.2, duration: 0.5 }}
+                className="text-brand font-bold text-4xl md:text-5xl lg:text-5xl leading-tight"
+              >
+                Sell Your Home With <br className="hidden md:block" /> Plotify
+              </motion.h1>
+              
+              <motion.p 
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.4, duration: 0.5 }}
+                className="text-gray-600 text-lg md:text-xl max-w-lg"
+              >
+                Join thousands of hosts earning extra income by sharing their space.
+              </motion.p>
+            </div>
+
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.6, duration: 0.5 }}
+              className="bg-white p-6 rounded-xl shadow-lg border border-gray-100"
+            >
+              <h2 className="text-2xl font-semibold mb-4 flex items-center gap-2">
+                <DollarSign className="text-brand" size={24} />
+                Potential earnings
+              </h2>
+              
+              <div className="flex items-end gap-3 mb-4">
+                <div className={`transition-all duration-300 ${isAnimating ? 'scale-110 text-brand' : 'scale-100'}`}>
+                  <Counter num={earnings} />
+                </div>
+                <span className="text-xl lg:text-2xl font-medium text-gray-700 pb-1">per night</span>
+              </div>
+              
+              <p className="text-sm text-gray-500">
+                Estimated based on similar properties in your area
+              </p>
+            </motion.div>
+
+            {/* Benefits Section */}
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.8, duration: 0.5 }}
+              className="grid grid-cols-2 gap-4"
+            >
+              <div className="bg-white p-4 rounded-lg border border-gray-100 shadow-sm">
+                <div className="flex items-center gap-2 mb-2">
+                  <TrendingUp className="text-brand" size={18} />
+                  <h3 className="font-medium">Higher visibility</h3>
+                </div>
+                <p className="text-sm text-gray-600">Get featured in our premium listings</p>
+              </div>
+              
+              <div className="bg-white p-4 rounded-lg border border-gray-100 shadow-sm">
+                <div className="flex items-center gap-2 mb-2">
+                  <MapPin className="text-brand" size={18} />
+                  <h3 className="font-medium">Local support</h3>
+                </div>
+                <p className="text-sm text-gray-600">Dedicated Kanpur-based team</p>
+              </div>
+            </motion.div>
+          </div>
+
+          {/* Right Content - Form */}
+          <motion.div 
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ delay: 0.3, duration: 0.5 }}
+            className="bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-100"
+          >
+            <div className="p-1 bg-gradient-to-r from-brand to-brand/80"></div>
+            <div className="p-6 md:p-8">
+              <h2 className="text-2xl font-bold text-gray-800 mb-2">List your property</h2>
+              <p className="text-gray-600 mb-6">Complete the form to get started</p>
+              <AddHomeForm />
+            </div>
+          </motion.div>
+        </motion.div>
+      </div>
+
+      {/* Floating decoration elements */}
+      <div className="hidden lg:block">
+        <motion.div 
+          animate={{ y: [0, -10, 0] }}
+          transition={{ duration: 4, repeat: Infinity }}
+          className="absolute top-1/4 left-10 w-16 h-16 rounded-full bg-brand/10 blur-xl"
+        />
+        <motion.div 
+          animate={{ y: [0, 15, 0] }}
+          transition={{ duration: 5, repeat: Infinity, delay: 1 }}
+          className="absolute bottom-1/3 right-20 w-24 h-24 rounded-full bg-brand/5 blur-xl"
+        />
+      </div>
     </div>
   );
 }

@@ -57,11 +57,15 @@ const PropertyTypesSection: React.FC = () => {
   ];
 
   const handleClick = (category: string) => {
-    router.push(`/?category=${category}`);
+    // Update the URL without refreshing the page
+    router.push(`/?category=${category}`, { scroll: false });
+  
+    // Then scroll up by about 100 pixels
+    window.scrollBy({ top: -2390, behavior: 'smooth' });
   };
 
   return (
-    <section className="py-16 bg-gradient-to-b from-gray-50 to-white">
+    <section className="py-16 bg-gradient-to-b from-blue-100 to-white">
       <div className="container mx-auto px-4">
         {/* Header with animated decoration */}
         <motion.div 
@@ -170,7 +174,7 @@ const PropertyTypesSection: React.FC = () => {
         >
           <motion.button
             onClick={() => handleClick("")}
-            className="inline-flex items-center px-8 py-4 bg-gradient-to-r from-brand to-brand-dark text-white font-medium rounded-full transition-all hover:shadow-xl hover:scale-105"
+            className="inline-flex items-center px-8 py-4 bg-blue-500 text-white font-medium rounded-full transition-all hover:shadow-xl hover:scale-105"
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
           >
