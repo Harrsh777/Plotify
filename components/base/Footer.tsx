@@ -150,7 +150,7 @@ const Footer: React.FC = () => {
                     whileHover={{ x: 5 }}
                   >
                     <a 
-                      href={category === 'advertisers' && index === 1 ? "/addhome" : "#"} 
+                      href={category === 'advertisers' && index === 1 ? "/admin" : "#"} 
                       className="text-gray-400 hover:text-blue-400 transition-colors text-sm flex items-center group"
                     >
                       <span className="w-2 h-0.5 bg-gray-600 mr-3 group-hover:bg-blue-400 transition-colors"></span>
@@ -241,7 +241,7 @@ const Footer: React.FC = () => {
             className="text-gray-500 hover:text-blue-400 transition-colors text-xs flex items-center group"
             whileHover={{ scale: 1.05 }}
           >
-            <span className="group-hover:underline">Crafted with care by Palak Singh</span>
+            <span className="group-hover:underline">Crafted with care by Harsh & Palak</span>
             <motion.div
               className="ml-2"
               animate={{ x: [0, 2, 0] }}
