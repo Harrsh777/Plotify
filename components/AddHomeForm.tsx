@@ -92,12 +92,14 @@ export default function AddHomeForm() {
     setLoading(true);
     try {
       // Verify user
-
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) throw new Error("Authentication required");
+  
       // Validate images
       if (imagePreviews.length === 0) throw new Error("At least one image required");
-
-      // Upload images
-      const imageUrls = [];
+  
+      // Upload images and get paths (not full URLs)
+      const imagePaths = [];
       for (const { file } of imagePreviews) {
         const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 9)}-${file.name}`;
         const { error: uploadError } = await supabase.storage
@@ -105,18 +107,10 @@ export default function AddHomeForm() {
           .upload(fileName, file);
   
         if (uploadError) throw uploadError;
-  
-        // Get the public URL directly from the upload response
-        const { data: { publicUrl } } = supabase.storage
-          .from('KanpurRealty')
-          .getPublicUrl(fileName);
-  
-        // Ensure the URL is properly formatted
-        const fullUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/KanpurRealty/${fileName}`;
-        imageUrls.push(fullUrl);
+        imagePaths.push(fileName); // Store just the file path
       }
   
-      // Save property
+      // Save property with just the paths
       const { error } = await supabase.from('homes').insert({
         title: data.title,
         country: data.country,
@@ -126,7 +120,7 @@ export default function AddHomeForm() {
         sqft: data.sqft,
         description: data.description,
         categories: data.categories,
-        images: imageUrls,
+        images: imagePaths, // Store array of paths (not full URLs)
       });
   
       if (error) throw error;
