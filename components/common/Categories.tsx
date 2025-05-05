@@ -55,26 +55,7 @@ export default function Categories() {
         </div>
 
         {/* Categories */}
-        <div className="hidden">
-          <div className="flex justify-center items-center space-x-8 px-10 my-3 overflow-x-auto whitespace-nowrap scroll-smooth pb-4">
-            {categories.map((item) => (
-              <div
-                key={item.name}
-                className="flex justify-center flex-col items-center cursor-pointer"
-                onClick={() => handleClick(item.name)}
-              >
-                <Image src={item.icon} width={25} height={25} alt={item.name} />
-                <span
-                  className={`text-sm font-medium mt-1 ${
-                    cat === item.name ? "text-black" : "text-gray-500"
-                  }`}
-                >
-                  {item.name}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
+
 
       </div>
     </div>
