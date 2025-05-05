@@ -93,7 +93,7 @@ const ScrollSearchBar = ({ session }: { session: object | null }) => {
               className="text-2xl font-bold text-blue-600 cursor-pointer"
               onClick={() => router.push('/')}
             >
-              Plotify
+             The Plotify
             </div>
             
             {/* Property Type Dropdowns */}
@@ -132,7 +132,7 @@ const ScrollSearchBar = ({ session }: { session: object | null }) => {
           <div className="ml-auto flex items-center space-x-4">
             <button
               className="bg-blue-500 hover:bg-blue-700 text-white px-4 py-2 rounded-md transition-colors flex items-center"
-              onClick={() => router.push('/subscription')}
+              onClick={() => router.push('/addhome')}
             >
               Post Property <span className="ml-2 bg-white text-blue-500 px-2 rounded-md text-sm">FREE</span>
             </button>

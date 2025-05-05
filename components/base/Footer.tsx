@@ -68,7 +68,7 @@ const Footer: React.FC = () => {
                   <RiBuilding2Line className="text-white text-xl" />
                 </motion.div>
                 <span className="text-white font-bold text-2xl tracking-tight bg-gradient-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent">
-                  PLOTIFY
+                  THE PLOTIFY
                 </span>
               </div>
               <p className="text-gray-400 text-sm mt-4 leading-relaxed max-w-md">
@@ -211,7 +211,7 @@ const Footer: React.FC = () => {
         {/* Bottom Bar */}
         <div className="flex flex-col md:flex-row justify-between items-center">
           <div className="text-gray-500 text-xs mb-4 md:mb-0">
-            © {new Date().getFullYear()} Plotify. All rights reserved.
+            © {new Date().getFullYear()} The Plotify. All rights reserved.
           </div>
           <div className="flex flex-wrap justify-center gap-4 md:gap-6">
             {policies.map((item, index) => (

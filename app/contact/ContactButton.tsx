@@ -7,7 +7,7 @@ const ContactButton: React.FC = () => {
   const router = useRouter();
 
   const handleContactClick = () => {
-    router.push("/subscription"); // Redirect to the Contact Us page
+    router.push("/addhome"); // Redirect to the Contact Us page
   };
 
   return (

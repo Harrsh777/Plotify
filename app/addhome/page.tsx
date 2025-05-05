@@ -1,20 +1,28 @@
-
 'use client';
 
-import AddHomeForm from "@/components/AddHomeForm";
-
-import Counter from "@/components/common/Counter";
-import { generateRandomNumber } from "@/lib/utils";
-import Image from "next/image";
-import React, { useState, useEffect } from "react";
+import dynamic from 'next/dynamic';
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Home, DollarSign, TrendingUp, MapPin } from "lucide-react";
+
+// Dynamically import client-side components
+const AddHomeForm = dynamic(() => import("@/components/AddHomeForm"), {
+  ssr: false,
+  loading: () => <div className="p-4 text-center">Loading form...</div>
+});
+
+const Counter = dynamic(() => import("@/components/common/Counter"), {
+  ssr: false
+});
 
 export default function AddHome() {
   const [earnings, setEarnings] = useState(0);
   const [isAnimating, setIsAnimating] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
+    setIsMounted(true);
+    
     // Initial random earnings
     setEarnings(generateRandomNumber());
     
@@ -30,9 +38,23 @@ export default function AddHome() {
     return () => clearInterval(interval);
   }, []);
 
+  // Client-side only function
+  const generateRandomNumber = () => {
+    return Math.floor(Math.random() * (5000 - 1000 + 1)) + 1000;
+  };
+
+  if (!isMounted) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-brand/10 flex items-center justify-center">
+        <div className="text-center">
+          <p>Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-brand/10">
-      
       <div className="container mx-auto px-4 py-12">
         <motion.div 
           initial={{ opacity: 0, y: 20 }}

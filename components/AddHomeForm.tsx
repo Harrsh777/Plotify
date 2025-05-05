@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { countries } from "@/config/countries";
@@ -9,122 +9,138 @@ import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { useRouter } from "next/navigation";
 import { createClientComponentClient } from "@supabase/auth-helpers-nextjs";
-import Env from "@/config/Env";
-import { generateRandomNumber } from "@/lib/utils";
-import { useForm } from "react-hook-form";
+import { useForm, Controller } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { HomeSchemaType, homeSchema } from "@/validations/homeSchema";
-import ReactQuill from "react-quill";
+import dynamic from 'next/dynamic';
 import "react-quill/dist/quill.snow.css";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  CardFooter
+} from "@/components/ui/card";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Loader2, ImagePlus, ArrowRight, ArrowLeft, Home, DollarSign, ImageIcon, ListChecks } from "lucide-react";
+import { Loader2, ImagePlus, ArrowRight, ArrowLeft, Home, DollarSign, ImageIcon, ListChecks, X } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
+
+// Define the category names type from your categories config
+type CategoryName = typeof categories[number]['name'];
+
+const ReactQuill = dynamic(() => import('react-quill'), {
+  ssr: false,
+  loading: () => <div className="h-64 bg-gray-50 rounded-lg flex items-center justify-center">
+    <p>Loading editor...</p>
+  </div>
+});
 
 export default function AddHomeForm() {
   const supabase = createClientComponentClient();
   const router = useRouter();
-  const [loading, setLoading] = useState<boolean>(false);
-  const [images, setImages] = useState<File[]>([]);
-  const [imagePreviews, setImagePreviews] = useState<string[]>([]);
-  
-  const [homeCategories, setHomeCategories] = useState<Array<string> | []>([]);
-  const [description, setDescription] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [imagePreviews, setImagePreviews] = useState<{file: File, preview: string}[]>([]);
   const [currentStep, setCurrentStep] = useState(1);
   const [progress, setProgress] = useState(25);
 
   const {
-    register,
+    control,
     handleSubmit,
     formState: { errors },
-    setValue,
     trigger,
-    getValues,
+    watch,
+    setValue,
   } = useForm<HomeSchemaType>({
     resolver: yupResolver(homeSchema),
+    defaultValues: {
+      title: '',
+      country: '',
+      state: '',
+      city: '',
+      price: '',
+      sqft: '',
+      description: '',
+      categories: [] as CategoryName[],
+      images: []
+    }
   });
 
-  const handleImage = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.target.files || []);
-    if (files.length > 0) {
-      setImages(files);
-      setValue("images", files);
-  
-      const previews = files.map((file) => {
-        const reader = new FileReader();
-        return new Promise<string>((resolve) => {
-          reader.onloadend = () => resolve(reader.result as string);
-          reader.readAsDataURL(file);
-        });
-      });
-  
-      Promise.all(previews).then(setImagePreviews);
+  const watchCategories = watch("categories");
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      const newFiles = Array.from(e.target.files).map(file => ({
+        file,
+        preview: URL.createObjectURL(file)
+      }));
+      
+      setImagePreviews(prev => [...prev, ...newFiles]);
+      setValue("images", [...imagePreviews.map(img => img.file), ...newFiles.map(img => img.file)] as any);
     }
   };
-  
 
-  useEffect(() => {
-    setValue("categories", homeCategories);
-    setValue("description", description);
-  }, [homeCategories, description]);
-  const submit = async (payload: HomeSchemaType) => {
+  const removeImage = (index: number) => {
+    URL.revokeObjectURL(imagePreviews[index].preview);
+    const updatedPreviews = imagePreviews.filter((_, i) => i !== index);
+    setImagePreviews(updatedPreviews);
+    setValue("images", updatedPreviews.map(img => img.file) as any);
+  };
+
+  const submitProperty = async (data: HomeSchemaType) => {
     setLoading(true);
     try {
-      const user = await supabase.auth.getUser();
-      if (images.length === 0) {
-        toast.error("Please upload at least one image", { theme: "colored" });
-        setLoading(false);
-        return;
+      // Verify user
+
+      // Validate images
+      if (imagePreviews.length === 0) throw new Error("At least one image required");
+
+      // Upload images
+      const imageUrls = [];
+      for (const { file } of imagePreviews) {
+        const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 9)}-${file.name}`;
+        const { error: uploadError } = await supabase.storage
+          .from('KanpurRealty')
+          .upload(fileName, file);
+  
+        if (uploadError) throw uploadError;
+  
+        // Get the public URL directly from the upload response
+        const { data: { publicUrl } } = supabase.storage
+          .from('KanpurRealty')
+          .getPublicUrl(fileName);
+  
+        // Ensure the URL is properly formatted
+        const fullUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/KanpurRealty/${fileName}`;
+        imageUrls.push(fullUrl);
       }
   
-      const uploadedImagePaths: string[] = [];
-  
-      for (const img of images) {
-        const uniquePath = Date.now() + "_" + generateRandomNumber() + "_" + img.name;
-        const { data, error } = await supabase.storage
-          .from(Env.KanpurRealty_BUCKET)
-          .upload(uniquePath, img);
-  
-        if (error) {
-          toast.error(error.message, { theme: "colored" });
-          setLoading(false);
-          return;
-        }
-  
-        if (data?.path) {
-          uploadedImagePaths.push(data.path);
-        }
-      }
-  
-      const { error: homeErr } = await supabase.from("homes").insert({
-        user_id: user.data.user?.id,
-        country: payload.country,
-        state: payload.state,
-        city: payload.city,
-        title: payload.title,
-        price: payload.price,
-        description: payload.description,
-        categories: homeCategories,
-        images: uploadedImagePaths, // Save array
+      // Save property
+      const { error } = await supabase.from('homes').insert({
+        title: data.title,
+        country: data.country,
+        state: data.state,
+        city: data.city,
+        price: data.price,
+        sqft: data.sqft,
+        description: data.description,
+        categories: data.categories,
+        images: imageUrls,
       });
   
-      if (homeErr) {
-        toast.error(homeErr.message, { theme: "colored" });
-        setLoading(false);
-        return;
-      }
+      if (error) throw error;
   
-      toast.success("Property listed successfully!", { theme: "colored" });
-      setTimeout(() => {
-        router.push("/dashboard?success=Home added successfully!");
-      }, 1500);
-    } catch (error) {
-      toast.error("An unexpected error occurred", { theme: "colored" });
+      toast.success("Property listed successfully!");
+      router.push("/");
+  
+    } catch (error: any) {
+      console.error("Submission error:", error);
+      toast.error(error.message || "Submission failed");
+    } finally {
       setLoading(false);
     }
   };
-  
 
   const nextStep = async () => {
     let isValid = false;
@@ -132,285 +148,259 @@ export default function AddHomeForm() {
     if (currentStep === 1) {
       isValid = await trigger(["title", "country", "state", "city"]);
     } else if (currentStep === 2) {
-      isValid = await trigger(["price", "description"]);
+      isValid = await trigger(["price", "sqft", "description"]);
     } else if (currentStep === 3) {
-      isValid = images !== null;
-      if (!isValid) toast.error("Please upload at least one image", { theme: "colored" });
+      isValid = imagePreviews.length > 0;
+      if (!isValid) toast.error("Please upload at least one image");
     }
 
     if (isValid) {
-      setCurrentStep(currentStep + 1);
-      setProgress(progress + 25);
+      setCurrentStep(prev => prev + 1);
+      setProgress(prev => prev + 25);
     }
   };
 
   const prevStep = () => {
-    setCurrentStep(currentStep - 1);
-    setProgress(progress - 25);
-  };
-
-  const StepIndicator = ({ step, current }: { step: number; current: number }) => {
-    return (
-      <div className={`flex items-center justify-center w-10 h-10 rounded-full ${current >= step ? "bg-brand text-white" : "bg-gray-100 text-gray-500"}`}>
-        {step}
-      </div>
-    );
+    setCurrentStep(prev => prev - 1);
+    setProgress(prev => prev - 25);
   };
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
       <ToastContainer position="top-center" autoClose={3000} />
       
-      {/* Progress Bar */}
       <div className="mb-8">
-        <Progress value={progress} className="h-2 bg-gray-200" />
+        <Progress value={progress} className="h-2" />
         <div className="flex justify-between mt-4">
-          <div className={`text-center ${currentStep >= 1 ? "text-brand font-medium" : "text-gray-500"}`}>
-            <Home className="mx-auto mb-1" size={20} />
-            <span>Basic Info</span>
-          </div>
-          <div className={`text-center ${currentStep >= 2 ? "text-brand font-medium" : "text-gray-500"}`}>
-            <DollarSign className="mx-auto mb-1" size={20} />
-            <span>Pricing</span>
-          </div>
-          <div className={`text-center ${currentStep >= 3 ? "text-brand font-medium" : "text-gray-500"}`}>
-            <ImageIcon className="mx-auto mb-1" size={20} />
-            <span>Images</span>
-          </div>
-          <div className={`text-center ${currentStep >= 4 ? "text-brand font-medium" : "text-gray-500"}`}>
-            <ListChecks className="mx-auto mb-1" size={20} />
-            <span>Features</span>
-          </div>
+          {[1, 2, 3, 4].map(step => (
+            <div key={step} className={`text-center ${currentStep >= step ? "text-brand" : "text-gray-500"}`}>
+              {step === 1 && <Home className="mx-auto mb-1" size={20} />}
+              {step === 2 && <DollarSign className="mx-auto mb-1" size={20} />}
+              {step === 3 && <ImageIcon className="mx-auto mb-1" size={20} />}
+              {step === 4 && <ListChecks className="mx-auto mb-1" size={20} />}
+              <span className="text-sm">
+                {step === 1 && "Basic Info"}
+                {step === 2 && "Pricing"}
+                {step === 3 && "Images"}
+                {step === 4 && "Features"}
+              </span>
+            </div>
+          ))}
         </div>
       </div>
 
       <Card className="border-0 shadow-lg">
         <CardHeader>
           <CardTitle className="text-2xl font-bold text-brand">
-            {currentStep === 1 && "Property Basic Information"}
+            {currentStep === 1 && "Property Details"}
             {currentStep === 2 && "Pricing & Description"}
-            {currentStep === 3 && "Add Property Images"}
-            {currentStep === 4 && "Select Property Features"}
+            {currentStep === 3 && "Add Photos"}
+            {currentStep === 4 && "Select Amenities"}
           </CardTitle>
           <CardDescription>
-            {currentStep === 1 && "Tell us about your property location and title"}
-            {currentStep === 2 && "Set your price and describe your property"}
-            {currentStep === 3 && "Upload high-quality images of your property"}
-            {currentStep === 4 && "Select all the features your property offers"}
+            {currentStep === 1 && "Tell us about your property"}
+            {currentStep === 2 && "Set your price and description"}
+            {currentStep === 3 && "Upload high-quality photos"}
+            {currentStep === 4 && "Select available amenities"}
           </CardDescription>
         </CardHeader>
 
         <CardContent>
-          <form onSubmit={handleSubmit(submit)}>
-            {/* Step 1: Basic Information */}
+          <form onSubmit={handleSubmit(submitProperty)}>
             {currentStep === 1 && (
-              <div className="grid grid-cols-1 gap-6">
+              <div className="grid gap-6">
                 <div className="space-y-2">
-                  <Label htmlFor="title" className="text-sm font-medium">Property Title*</Label>
-                  <Input
-                    id="title"
-                    placeholder="Beautiful 3-bedroom apartment in downtown"
-                    className="focus-visible:ring-brand"
-                    onChange={(e) => setValue("title", e.target.value)}
+                  <Label>Property Title*</Label>
+                  <Controller
+                    name="title"
+                    control={control}
+                    render={({ field }) => (
+                      <Input {...field} placeholder="Beautiful 3-bedroom apartment" />
+                    )}
                   />
-                  {errors?.title?.message && (
-                    <p className="text-sm font-medium text-destructive">{errors.title.message}</p>
-                  )}
+                  {errors.title && <p className="text-red-500 text-sm">{errors.title.message}</p>}
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="countries" className="text-sm font-medium">Country*</Label>
-                    <Select 
-                      onValueChange={(value) => setValue("country", value)}
-                      defaultValue={getValues("country")}
-                    >
-                      <SelectTrigger className="focus-visible:ring-brand">
-                        <SelectValue placeholder="Select country" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {countries.map((item) => (
-                          <SelectItem key={item.value} value={item.value}>
-                            {item.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    {errors?.country?.message && (
-                      <p className="text-sm font-medium text-destructive">{errors.country.message}</p>
-                    )}
+                    <Label>Country*</Label>
+                    <Controller
+                      name="country"
+                      control={control}
+                      render={({ field }) => (
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select country" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {countries.map(country => (
+                              <SelectItem key={country.value} value={country.value}>
+                                {country.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
+                    {errors.country && <p className="text-red-500 text-sm">{errors.country.message}</p>}
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="state" className="text-sm font-medium">State/Province*</Label>
-                    <Input 
-                      id="state" 
-                      placeholder="California" 
-                      {...register("state")} 
-                      className="focus-visible:ring-brand"
+                    <Label>State*</Label>
+                    <Controller
+                      name="state"
+                      control={control}
+                      render={({ field }) => (
+                        <Input {...field} placeholder="California" />
+                      )}
                     />
-                    {errors?.state?.message && (
-                      <p className="text-sm font-medium text-destructive">{errors.state.message}</p>
-                    )}
+                    {errors.state && <p className="text-red-500 text-sm">{errors.state.message}</p>}
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="city" className="text-sm font-medium">City*</Label>
-                    <Input 
-                      id="city" 
-                      placeholder="Los Angeles" 
-                      {...register("city")} 
-                      className="focus-visible:ring-brand"
+                    <Label>City*</Label>
+                    <Controller
+                      name="city"
+                      control={control}
+                      render={({ field }) => (
+                        <Input {...field} placeholder="Los Angeles" />
+                      )}
                     />
-                    {errors?.city?.message && (
-                      <p className="text-sm font-medium text-destructive">{errors.city.message}</p>
-                    )}
+                    {errors.city && <p className="text-red-500 text-sm">{errors.city.message}</p>}
                   </div>
                 </div>
               </div>
             )}
 
-            {/* Step 2: Pricing & Description */}
             {currentStep === 2 && (
-              <div className="grid grid-cols-1 gap-6">
-                <div className="space-y-2">
-                  <Label htmlFor="price" className="text-sm font-medium">Price (USD)*</Label>
-                  <div className="relative">
-                    <span className="absolute left-3 top-2.5 text-gray-500">$</span>
-                    <Input
-                      id="price"
-                      type="number"
-                      placeholder="250000"
-                      className="pl-8 focus-visible:ring-brand"
-                      {...register("price")}
-                    />
+              <div className="grid gap-6">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>Price (USD)*</Label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-2.5">$</span>
+                      <Controller
+                        name="price"
+                        control={control}
+                        render={({ field }) => (
+                          <Input
+                            {...field}
+                            type="text"
+                            className="pl-8"
+                            placeholder="250000"
+                          />
+                        )}
+                      />
+                    </div>
+                    {errors.price && <p className="text-red-500 text-sm">{errors.price.message}</p>}
                   </div>
-                  {errors?.price?.message && (
-                    <p className="text-sm font-medium text-destructive">{errors.price.message}</p>
-                  )}
+
+                  <div className="space-y-2">
+                    <Label>Area (sqft)*</Label>
+                    <Controller
+                      name="sqft"
+                      control={control}
+                      render={({ field }) => (
+                        <Input
+                          {...field}
+                          type="text"
+                          placeholder="1500"
+                        />
+                      )}
+                    />
+                    {errors.sqft && <p className="text-red-500 text-sm">{errors.sqft.message}</p>}
+                  </div>
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="text-sm font-medium">Property Description*</Label>
-                  <ReactQuill
-                    theme="snow"
-                    value={description}
-                    onChange={setDescription}
-                    placeholder="Describe your property in detail..."
-                    className="rounded-lg border border-input focus-within:ring-2 focus-within:ring-brand"
-                    modules={{
-                      toolbar: [
-                        [{ 'header': [1, 2, false] }],
-                        ['bold', 'italic', 'underline', 'strike'],
-                        [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-                        ['link', 'image'],
-                        ['clean']
-                      ],
-                    }}
+                  <Label>Description*</Label>
+                  <Controller
+                    name="description"
+                    control={control}
+                    render={({ field }) => (
+                      <ReactQuill
+                        theme="snow"
+                        value={field.value}
+                        onChange={field.onChange}
+                        className="h-64 mb-12"
+                      />
+                    )}
                   />
-                  {errors?.description?.message && (
-                    <p className="text-sm font-medium text-destructive">{errors.description.message}</p>
+                  {errors.description && (
+                    <p className="text-red-500 text-sm">{errors.description.message}</p>
                   )}
                 </div>
               </div>
             )}
 
-            {/* Step 3: Image Upload */}
             {currentStep === 3 && (
               <div className="space-y-6">
                 <div className="space-y-2">
-                  <Label className="text-sm font-medium">Property Image*</Label>
-                  <label
-                    htmlFor="image"
-                    className="flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer hover:bg-gray-50 transition-colors"
-                  >
-               {imagePreviews && imagePreviews.length > 0 && (
-  <div className="grid grid-cols-2 gap-4 w-full h-full">
-    {imagePreviews.map((imgSrc, index) => (
-      <div key={index} className="relative w-full h-48">
-        <img 
-          src={imgSrc} 
-          alt={`Preview ${index + 1}`} 
-          className="h-full w-full object-cover rounded-lg"
-        />
-        <div className="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
-          <span className="text-white font-medium">Change Image</span>
-        </div>
-      </div>
-    ))}
-  </div>
-)}
-
-                    
-                      <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                        <ImagePlus className="w-12 h-12 mb-3 text-gray-400" />
-                        <p className="text-lg text-gray-500">
-                          <span className="font-semibold">Click to upload</span> or drag and drop
-                        </p>
-                        <p className="text-sm text-gray-500">PNG, JPG (MAX. 5MB)</p>
-                      </div>
-                 
-              <Input
-  type="file"
-  accept="image/*"
-  multiple
-  onChange={handleImage}
-/>
-
-                  </label>
-                  {errors?.images?.message && (
-                    <p className="text-sm font-medium text-destructive">{errors.images.message}</p>
-                  )}
+                  <Label>Property Photos*</Label>
+                  <div className="border-2 border-dashed rounded-lg p-6 text-center">
+                    <label className="cursor-pointer">
+                      <ImagePlus className="mx-auto h-12 w-12 text-gray-400" />
+                      <p className="mt-2 font-medium">Click to upload or drag and drop</p>
+                      <p className="text-sm text-gray-500">PNG, JPG (MAX. 5MB each)</p>
+                      <input
+                        type="file"
+                        multiple
+                        accept="image/*"
+                        onChange={handleImageChange}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+                  {errors.images && <p className="text-red-500 text-sm">At least one image is required</p>}
                 </div>
 
-                <div className="bg-blue-50 p-4 rounded-lg">
-                  <h4 className="font-medium text-blue-800 mb-2">Image Tips</h4>
-                  <ul className="text-sm text-blue-700 list-disc pl-5 space-y-1">
-                    <li>Use high-quality images (minimum 1200x800 pixels)</li>
-                    <li>Show the main living areas and exterior</li>
-                    <li>Use natural lighting when possible</li>
-                    <li>Avoid using filters or heavy editing</li>
-                  </ul>
-                </div>
-              </div>
-            )}
-
-            {/* Step 4: Features */}
-            {currentStep === 4 && (
-              <div className="space-y-6">
-                <div className="space-y-2">
-                  <Label className="text-sm font-medium">Property Features*</Label>
-                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 mt-3">
-                    {categories.map((item) => (
-                      <div className="flex items-center space-x-2" key={item.name}>
-                        <Checkbox
-                          id={item.name}
-                          checked={(homeCategories as string[]).includes(item.name)}
-                          onCheckedChange={(checked) => {
-                            if (checked) {
-                              setHomeCategories([...homeCategories, item.name]);
-                            } else {
-                              setHomeCategories(homeCategories.filter(cat => cat !== item.name));
-                            }
-                          }}
-                          className="data-[state=checked]:bg-brand data-[state=checked]:border-brand"
+                {imagePreviews.length > 0 && (
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                    {imagePreviews.map(({ preview }, index) => (
+                      <div key={index} className="relative group">
+                        <img
+                          src={preview}
+                          alt={`Preview ${index + 1}`}
+                          className="h-40 w-full object-cover rounded-lg"
                         />
-                        <Label htmlFor={item.name} className="text-sm font-medium leading-none">
-                          {item.name}
-                        </Label>
+                        <button
+                          type="button"
+                          onClick={() => removeImage(index)}
+                          className="absolute top-2 right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 transition-colors"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
                       </div>
                     ))}
                   </div>
-                  {errors?.categories?.message && (
-                    <p className="text-sm font-medium text-destructive">{errors.categories.message}</p>
-                  )}
-                </div>
+                )}
+              </div>
+            )}
 
-                <div className="bg-green-50 p-4 rounded-lg">
-                  <h4 className="font-medium text-green-800 mb-2">Almost Done!</h4>
-                  <p className="text-sm text-green-700">
-                    Review your information before submitting. You'll be able to edit these details later if needed.
-                  </p>
+            {currentStep === 4 && (
+              <div className="space-y-6">
+                <div className="space-y-2">
+                  <Label>Property Features</Label>
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                    {categories.map(category => (
+                      <div key={category.name} className="flex items-center space-x-2">
+                        <Checkbox
+                          id={category.name}
+                          checked={watchCategories?.includes(category.name as CategoryName)}
+                          onCheckedChange={(checked) => {
+                            const current = watchCategories || [];
+                            setValue(
+                              "categories",
+                              checked
+                                ? [...current, category.name as CategoryName]
+                                : current.filter(c => c !== category.name)
+                            );
+                          }}
+                        />
+                        <Label htmlFor={category.name}>{category.name}</Label>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
             )}
@@ -419,31 +409,23 @@ export default function AddHomeForm() {
 
         <CardFooter className="flex justify-between">
           {currentStep > 1 ? (
-            <Button 
-              variant="outline" 
-              onClick={prevStep}
-              className="gap-1"
-            >
-              <ArrowLeft size={16} />
-              Previous
+            <Button variant="outline" onClick={prevStep}>
+              <ArrowLeft className="mr-2 h-4 w-4" /> Previous
             </Button>
           ) : (
-            <div></div>
+            <div />
           )}
 
           {currentStep < 4 ? (
-            <Button 
-              onClick={nextStep}
-              className="gap-1"
-            >
-              Next
-              <ArrowRight size={16} />
+            <Button onClick={nextStep}>
+              Next <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           ) : (
-            <Button 
-              onClick={handleSubmit(submit)}
-              className="gap-1 bg-green-600 hover:bg-green-700"
+            <Button
+              type="submit"
+              onClick={handleSubmit(submitProperty)}
               disabled={loading}
+              className="bg-green-600 hover:bg-green-700"
             >
               {loading ? (
                 <>

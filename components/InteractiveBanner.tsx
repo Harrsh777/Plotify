@@ -26,7 +26,7 @@ const Page: React.FC = () => {
         <nav className="absolute top-0 left-0 w-full z-50 bg-opacity-90 shadow-sm">
           <div className="container mx-auto px-4 py-3 flex justify-between items-center">
             {/* Logo */}
-            <div className="text-3xl font-bold text-black font-serif">PLOTIFY</div>
+            <div className="text-3xl font-bold text-black font-serif">THE PLOTIFY</div>
             
             {/* Desktop Navigation */}
             <div className="hidden md:flex items-center space-x-8">
@@ -44,7 +44,7 @@ const Page: React.FC = () => {
               
          
               
-              <a href="subscription" className="flex items-center text-black-700 hover:text-white-600 transition-colors font-medium">
+              <a href="addhome" className="flex items-center text-black-700 hover:text-white-600 transition-colors font-medium">
                 <FaPlusCircle className="mr-2" />
                 Post Your Property
               </a>

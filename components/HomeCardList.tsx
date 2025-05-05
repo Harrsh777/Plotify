@@ -5,14 +5,14 @@ import HomeCard from "@/components/common/HomeCard";
 import { motion } from "framer-motion";
 
 export default function HomeCardList({ homes }: { homes: any[] | null }) {
-  const [visibleHomes, setVisibleHomes] = useState(9);
+  const [visibleHomes, setVisibleHomes] = useState(6);
   const [isLoading, setIsLoading] = useState(false);
 
   const handleLoadMore = () => {
     setIsLoading(true);
     // Simulate network delay for better UX
     setTimeout(() => {
-      setVisibleHomes((prev) => prev + 9);
+      setVisibleHomes((prev) => prev + 6);
       setIsLoading(false);
     }, 500);
   };

@@ -1,52 +1,97 @@
 import { bytesToMB } from "@/lib/utils";
 import * as yup from "yup";
 
-export const homeSchema = yup
-  .object()
-  .shape({
-    title: yup.string().min(5).max(40).required(),
-    country: yup.string().required(),
-    state: yup.string().required(),
-    city: yup.string().required(),
-    price: yup
-      .string()
-      .required()
-      .typeError("Amount should be there")
-      .matches(/^\₹?\d+(\.\d{1,2})? ?[A-Za-z]*$/, "Please enter a valid price with '₹' or without."),
-      sqft:yup.string().required(),
-    description: yup.string().min(10).max(20000).required(),
-    categories: yup
-      .mixed<Array<string> | []>()
-      .test(
-        "categories",
-        "Please select at least one category",
-        (data: any) => {
-          const isValid = data?.length >= 1;
-          return isValid;
-        }
-      ),
-    images: yup
-      .array()
-      .of(
-        yup
-          .mixed()
-          .test("fileType", "Only JPEG or PNG images are allowed", (file: any) => {
-            const isValid =
-              file?.type === "image/jpeg" ||
-              file?.type === "image/png" ||
-              file?.type === "image/jpg" ||
-              file?.type === "image/heic" ||
-              file?.type === "image/webp";
-            return isValid;
-          })
-          .test("fileSize", "Image must be less than 2 MB", (file: any) => {
-            const isValid = bytesToMB(file?.size) <= 2;
-            return isValid;
-          })
-      )
-      .min(1, "You must upload at least one image.")
-      .max(6, "You can upload a maximum of 6 images."),
-  })
-  .required();
+// Define valid image types as a tuple
+const VALID_IMAGE_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/jpg",
+  "image/heic",
+  "image/webp",
+] as const;
+
+// Define valid categories as a tuple
+const VALID_CATEGORIES = [
+  "Buy",
+  "Rent",
+  "Apartments",
+  "Houses",
+  "Trending",
+  "Lands",
+  "Under-Construction",
+] as const;
+
+// Create proper types from the tuples
+type ImageType = typeof VALID_IMAGE_TYPES[number];
+type CategoryType = typeof VALID_CATEGORIES[number];
+
+// File type guard for TypeScript
+const isFile = (value: unknown): value is File => {
+  return value instanceof File || (typeof value === 'object' && value !== null && 'size' in value && 'type' in value);
+};
+
+export const homeSchema = yup.object({
+  title: yup.string()
+    .min(5, "Title must be at least 5 characters")
+    .max(40, "Title cannot exceed 40 characters")
+    .required("Title is required"),
+
+  country: yup.string().required("Country is required"),
+  state: yup.string().required("State is required"),
+  city: yup.string().required("City is required"),
+
+  price: yup.string()
+    .required("Price is required")
+    .test(
+      "is-valid-price",
+      "Please enter a valid price (e.g. ₹1000 or 1000)",
+      (value) => value ? /^₹?\d+(\.\d{1,2})?$/.test(value) : false
+    ),
+
+  sqft: yup.string()
+    .required("Area is required")
+    .test(
+      "is-valid-sqft",
+      "Please enter a valid area in square feet",
+      (value) => value ? /^\d+$/.test(value) : false
+    ),
+
+  description: yup.string()
+    .min(10, "Description must be at least 10 characters")
+    .max(20000, "Description cannot exceed 20,000 characters")
+    .required("Description is required"),
+
+  categories: yup.array()
+    .of(
+      yup.string()
+        .oneOf([...VALID_CATEGORIES] as const)
+        .required("Category is required")
+    )
+    .min(1, "Please select at least one category")
+    .required("Categories are required"),
+
+  images: yup.array()
+    .of(
+      yup.mixed<File>()
+        .test(
+          "is-file",
+          "Please upload a valid file",
+          (value) => isFile(value)
+        )
+        .test(
+          "is-valid-type",
+          "Only JPEG, PNG, JPG, HEIC or WEBP images are allowed",
+          (file) => isFile(file) && VALID_IMAGE_TYPES.includes(file.type as ImageType)
+        )
+        .test(
+          "is-valid-size",
+          "Image must be less than 2MB",
+          (file) => isFile(file) && bytesToMB(file.size) <= 2
+        )
+    )
+    .min(1, "You must upload at least one image")
+    .max(6, "You can upload maximum 6 images")
+    .required("Images are required"),
+});
 
 export type HomeSchemaType = yup.InferType<typeof homeSchema>;
