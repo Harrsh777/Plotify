@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import React, { useState } from 'react';
 import { FaDownload, FaHome, FaPlusCircle, FaTools, FaPhone, FaChevronDown, FaBars, FaTimes } from 'react-icons/fa';
+import LoginModal from './auth/LoginModal';
 
 const Page: React.FC = () => {
   const [isMobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -67,14 +68,13 @@ const Page: React.FC = () => {
   About Us
 </Link>
             </div>
+           {/* Contact and New Customer Buttons */}
+<div className="hidden md:flex space-x-3 items-center">
+
+<LoginModal/>
+</div>
+
             
-            {/* Contact Button */}
-            <div className="hidden md:block">
-              <a href="contact" className="flex items-center bg-blue-600 text-white px-6 py-2 rounded-full hover:bg-blue-700 transition duration-300 font-medium">
-                <FaPhone className="mr-2" />
-                Contact us
-              </a>
-            </div>
             
             {/* Mobile Menu Button */}
             <button 
@@ -152,11 +152,12 @@ const Page: React.FC = () => {
                     </div>
                   )}
                 </div>
-                
+               <LoginModal/>
                 <a href="#" className="flex items-center justify-center bg-black text-white px-6 py-2 rounded-full hover:bg-blue-700 transition duration-300 font-medium my-2">
                   <FaPhone className="mr-2" />
                   Contact us
                 </a>
+
               </div>
             </div>
           )}

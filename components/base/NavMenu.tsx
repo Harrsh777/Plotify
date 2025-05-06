@@ -13,6 +13,7 @@ import "react-toastify/dist/ReactToastify.css";
 import Link from "next/link";
 import { useSession } from "next-auth/react"; // <-- import this
 
+
 export default function NavMenu() {
   const { data: session } = useSession(); // <-- use this hook
   
@@ -31,7 +32,7 @@ export default function NavMenu() {
                     Dashboard
                   </li>
                 </Link>
-
+              
                 <SignOutBtn />
               </>
             ) : (

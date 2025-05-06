@@ -23,7 +23,7 @@ const Footer: React.FC = () => {
   };
 
   const handleLogoClick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
-  const handleDeveloperClick = () => window.open("https://www.linkedin.com/in/palak-singh-455191321?utm_source=share&utm_campaign=share_via&utm_content=profile&utm_medium=android_app", "_blank");
+  const handleDeveloperClick = () => window.open("https://www.linkedin.com/in/Harrshh", "_blank");
 
   const socialLinks = [
     { icon: <FiInstagram size={18} />, url: "#", name: "Instagram" },
@@ -229,28 +229,49 @@ const Footer: React.FC = () => {
         </div>
 
         {/* Developer Credit */}
-        <motion.div 
-          className="flex justify-center mt-8"
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          transition={{ delay: 0.2 }}
-          viewport={{ once: true }}
-        >
-          <motion.button
-            onClick={handleDeveloperClick}
-            className="text-gray-500 hover:text-blue-400 transition-colors text-xs flex items-center group"
-            whileHover={{ scale: 1.05 }}
-          >
-            <span className="group-hover:underline">Crafted with care by Harsh & Palak</span>
-            <motion.div
-              className="ml-2"
-              animate={{ x: [0, 2, 0] }}
-              transition={{ repeat: Infinity, duration: 1.5 }}
-            >
-              <FiLinkedin size={12} />
-            </motion.div>
-          </motion.button>
-        </motion.div>
+        {/* Developer Credit */}
+<motion.div 
+  className="flex justify-center mt-8"
+  initial={{ opacity: 0 }}
+  whileInView={{ opacity: 1 }}
+  transition={{ delay: 0.2 }}
+  viewport={{ once: true }}
+>
+  <motion.div
+    className="text-gray-500 text-xs flex items-center"
+  >
+    <span>Crafted with care by </span>
+    <motion.button
+      onClick={() => window.open("https://www.linkedin.com/in/Harrshh", "_blank")}
+      className="hover:text-blue-400 transition-colors flex items-center group ml-1"
+      whileHover={{ scale: 1.05 }}
+    >
+      <span className="group-hover:underline">Harsh</span>
+      <motion.div
+        className="ml-0.5"
+        animate={{ x: [0, 2, 0] }}
+        transition={{ repeat: Infinity, duration: 1.5 }}
+      >
+        <FiLinkedin size={12} />
+      </motion.div>
+    </motion.button>
+    <span className="mx-1">and</span>
+    <motion.button
+      onClick={() => window.open("https://www.linkedin.com/in/palak-singh-455191321/", "_blank")}
+      className="hover:text-blue-400 transition-colors flex items-center group"
+      whileHover={{ scale: 1.05 }}
+    >
+      <span className="group-hover:underline">Palak</span>
+      <motion.div
+        className="ml-0.5"
+        animate={{ x: [0, 2, 0] }}
+        transition={{ repeat: Infinity, duration: 1.5, delay: 0.3 }}
+      >
+        <FiLinkedin size={12} />
+      </motion.div>
+    </motion.button>
+  </motion.div>
+</motion.div>
       </div>
     </footer>
   );

@@ -1,10 +1,11 @@
 'use client';
 import React, { useState, useEffect } from "react";
-import { FaHeadset, FaArrowUp, FaHome, FaBuilding, FaChartLine } from 'react-icons/fa';
+import { FaHeadset, FaArrowUp, FaHome, FaBuilding, FaChartLine, FaPhone } from 'react-icons/fa';
 import { useRouter } from "next/navigation";
 import NavMenu from "./base/NavMenu";
 import { SessionProvider } from "next-auth/react";
 import { FaMapMarkerAlt } from 'react-icons/fa';
+import LoginModal from "./auth/LoginModal";
 
 
 const ScrollSearchBar = ({ session }: { session: object | null }) => {
@@ -137,43 +138,15 @@ const ScrollSearchBar = ({ session }: { session: object | null }) => {
               Post Property <span className="ml-2 bg-white text-blue-500 px-2 rounded-md text-sm">FREE</span>
             </button>
 
-            {/* Support Button with Dropdown */}
-            <div className="relative">
-              <button
-                className="p-2 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors"
-                onMouseEnter={() => setIsHovered(true)}
-                onMouseLeave={() => setIsHovered(false)}
-              >
-                <FaHeadset size={20} className="text-gray-600" />
-              </button>
-              
-              {isHovered && (
-                <div
-                  className="absolute right-0 mt-2 w-64 bg-white shadow-lg rounded-lg p-4 z-50"
-                  onMouseEnter={() => setIsHovered(true)}
-                  onMouseLeave={() => setIsHovered(false)}
-                >
-                  <h3 className="font-semibold text-lg mb-2">CONTACT US</h3>
-                  <p className="text-sm text-gray-600">Toll Free | 9:30 AM to 6:30 PM</p>
-                  <p className="text-lg font-bold">+91 8004959778</p>
-                  <p className="text-sm text-gray-600 mt-2">For International Users</p>
-                  <p className="text-lg font-bold">+91 8004959778</p>
-                  <button className="mt-4 bg-blue-600 hover:bg-blue-700 text-white w-full py-2 rounded-lg transition-colors">
-                    Request a Call Back
-                  </button>
-                  <p className="mt-2 text-sm">
-                    To check all the FAQ <a href="#" className="text-blue-500 hover:underline">click here</a>
-                  </p>
-                </div>
-              )}
-            </div>
+           
 
             {/* NavMenu */}
-            <div className="ml-2">
-            <SessionProvider>
-          <NavMenu/>
-        </SessionProvider>
-            </div>
+           
+              <a href="contact" className="flex items-center bg-blue-600 text-white px-5 py-2 rounded-full hover:bg-blue-700 transition duration-300 font-medium shadow">
+                <FaPhone className="mr-2" />
+                Contact Us
+              </a>
+         
 
             {/* Scroll to Top Button */}
             <button
