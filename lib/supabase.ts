@@ -36,6 +36,23 @@ export type Database = {
             // Add other user fields as needed
           };
         };
+        contacts: {
+          Row: {
+            id: string;
+            email: string;
+            phone: string;
+            message: string;
+            services: string;
+            first_name: string | null;
+            last_name: string | null;
+            role: 'user' | 'admin';
+            status: 'active' | 'inactive';
+           
+            created_at: string;
+            // Add other user fields as needed
+          };
+        };
+        
       };
     };
   };

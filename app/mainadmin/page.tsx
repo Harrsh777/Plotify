@@ -4,12 +4,13 @@
 import { useState, useEffect } from 'react';
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
 
-import { Home, User, CreditCard, ChevronDown, Search, Filter, Sun, Moon, Trash2, Plus, Lock } from 'lucide-react';
+import { Home, User, CreditCard, ChevronDown, Search, Filter, Sun, Moon, Trash2, Plus, Lock, Mail } from 'lucide-react';
 import { Database } from '@/lib/supabase';
 
 type Home = Database['public']['Tables']['homes']['Row'];
 type Subscription = Database['public']['Tables']['subscriptions']['Row'];
 type UserProfile = Database['public']['Tables']['users']['Row'];
+type Contact = Database['public']['Tables']['contacts']['Row'];
 
 // Password protection component
 function PasswordProtection({ onAuthenticate }: { onAuthenticate: () => void }) {
@@ -76,7 +77,7 @@ function PasswordProtection({ onAuthenticate }: { onAuthenticate: () => void }) 
 export default function AdminPanel() {
   const supabase = createClientComponentClient<Database>();
   const [authenticated, setAuthenticated] = useState(false);
-  const [activeTab, setActiveTab] = useState<'homes' | 'subscriptions' | 'users'>('homes');
+  const [activeTab, setActiveTab] = useState<'homes' | 'subscriptions' | 'users' | 'contacts'>('homes');
   const [darkMode, setDarkMode] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
@@ -85,6 +86,7 @@ export default function AdminPanel() {
   const [homes, setHomes] = useState<Home[]>([]);
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
   const [users, setUsers] = useState<UserProfile[]>([]);
+  const [contacts, setContacts] = useState<Contact[]>([]);
   
   // Filter states
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -159,6 +161,13 @@ export default function AdminPanel() {
               .select('*')
               .ilike('email', `%${searchQuery}%`);
             setUsers(usersData || []);
+            break;
+          case 'contacts':
+            const { data: contactsData } = await supabase
+              .from('contacts')
+              .select('*')
+              .ilike('email', `%${searchQuery}%`);
+            setContacts(contactsData || []);
             break;
         }
       } catch (error) {
@@ -413,6 +422,13 @@ export default function AdminPanel() {
               <User className="mr-2 h-4 w-4" />
               Users
             </button>
+            <button
+              onClick={() => setActiveTab('contacts')}
+              className={`py-4 px-1 border-b-2 font-medium text-sm flex items-center ${activeTab === 'contacts' ? 'border-blue-500 text-blue-600 dark:text-blue-400 dark:border-blue-400' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 dark:text-gray-400 dark:hover:text-gray-300'}`}
+            >
+              <Mail className="mr-2 h-4 w-4" />
+              Contacts
+            </button>
           </nav>
         </div>
 
@@ -642,12 +658,72 @@ export default function AdminPanel() {
                   </tbody>
                 </table>
               )}
+
+              {activeTab === 'contacts' && (
+                <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                  <thead className="bg-gray-50 dark:bg-gray-700">
+                    <tr>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                        Time
+                      </th>
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                        Name
+                      </th>
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                        Email
+                      </th>
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                        Number
+                      </th>
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                        Message                      </th>
+                        <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                        I want to
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+  {contacts.length > 0 ? (
+    contacts.map((contact) => (
+      <tr key={contact.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+        <td className="px-6 py-4 whitespace-nowrap">
+          <div className="text-sm font-medium text-gray-900 dark:text-white">{contact.created_at}</div>
+        </td> 
+        <td className="px-6 py-4 whitespace-nowrap">
+          <div className="text-sm font-medium text-gray-900 dark:text-white">{contact.first_name}</div>
+        </td> 
+       
+        <td className="px-6 py-4 whitespace-nowrap">
+          <div className="text-sm text-gray-500 dark:text-gray-400">{contact.email}</div>
+        </td>
+        <td className="px-6 py-4 whitespace-nowrap">
+          <div className="text-sm text-gray-500 dark:text-gray-400">{contact.phone}</div>
+        </td>
+        <td className="px-6 py-4">
+          <div className="text-sm text-gray-900 dark:text-white line-clamp-2">{contact.message}</div>
+        </td>
+        <td className="px-6 py-4">
+          <div className="text-sm text-gray-900 dark:text-white line-clamp-2">{contact.services}</div>
+        </td>
+      </tr>
+    ))
+  ) : (
+    <tr>
+      <td colSpan={4} className="px-6 py-4 text-center text-sm text-gray-500 dark:text-gray-400">
+        No contacts found
+      </td>
+    </tr>
+  )}
+</tbody>
+
+                </table>
+              )}
             </div>
           )}
         </div>
 
         {/* Stats Summary */}
-        <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-3">
+        <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-4">
           <div className="bg-white dark:bg-gray-800 overflow-hidden shadow rounded-lg">
             <div className="px-4 py-5 sm:p-6">
               <div className="flex items-center">
@@ -697,6 +773,24 @@ export default function AdminPanel() {
                     <dt className="text-sm font-medium text-gray-500 dark:text-gray-400 truncate">Total Users</dt>
                     <dd className="flex items-baseline">
                       <div className="text-2xl font-semibold text-gray-900 dark:text-white">{users.length}</div>
+                    </dd>
+                  </dl>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white dark:bg-gray-800 overflow-hidden shadow rounded-lg">
+            <div className="px-4 py-5 sm:p-6">
+              <div className="flex items-center">
+                <div className="flex-shrink-0 bg-yellow-500 rounded-md p-3">
+                  <Mail className="h-6 w-6 text-white" />
+                </div>
+                <div className="ml-5 w-0 flex-1">
+                  <dl>
+                    <dt className="text-sm font-medium text-gray-500 dark:text-gray-400 truncate">Contact Messages</dt>
+                    <dd className="flex items-baseline">
+                      <div className="text-2xl font-semibold text-gray-900 dark:text-white">{contacts.length}</div>
                     </dd>
                   </dl>
                 </div>
