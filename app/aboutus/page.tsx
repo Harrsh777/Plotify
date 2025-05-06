@@ -30,49 +30,49 @@ export default function AboutUs() {
   const teamMembers: TeamMember[] = [
     {
       id: 1,
-      name: "Sarah Johnson",
+      name: "Rajesh Verma",
       role: "Founder & CEO",
-      bio: "With over 15 years in real estate, Sarah founded our company with a vision to revolutionize property transactions through technology and personalized service.",
-      image: "/team/sarah.jpg",
+      bio: "With over 15 years in UP real estate, Rajesh founded Plotify with a vision to simplify property transactions through technology while maintaining local expertise.",
+      image: "https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=500&q=80",
       stats: {
         dealsClosed: 1200,
         experience: "15+ years",
-        specialty: "Luxury Properties"
+        specialty: "Residential Plots"
       }
     },
     {
       id: 2,
-      name: "Michael Chen",
+      name: "Priya Singh",
       role: "Head of Sales",
-      bio: "Michael brings a data-driven approach to real estate, helping clients make informed decisions based on market trends and analytics.",
-      image: "/team/michael.jpg",
+      bio: "Priya brings deep knowledge of UP property markets, helping clients navigate regulations and find the perfect investment opportunities.",
+      image: "https://images.unsplash.com/photo-1580489944761-15a19d654956?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=500&q=80",
       stats: {
         dealsClosed: 850,
-        experience: "12 years",
-        specialty: "Commercial Real Estate"
+        experience: "10 years",
+        specialty: "Commercial Properties"
       }
     },
     {
       id: 3,
-      name: "Elena Rodriguez",
+      name: "Amit Kumar",
       role: "Senior Agent",
-      bio: "Elena specializes in first-time home buyers, making the complex process simple and stress-free for her clients.",
-      image: "/team/elena.jpg",
+      bio: "Amit specializes in NRI investments, making the process seamless for overseas buyers looking to invest in UP's growing real estate market.",
+      image: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=500&q=80",
       stats: {
         dealsClosed: 600,
         experience: "8 years",
-        specialty: "First-Time Buyers"
+        specialty: "NRI Investments"
       }
     },
     {
       id: 4,
-      name: "David Wilson",
+      name: "Neha Sharma",
       role: "Property Manager",
-      bio: "David oversees our rental properties, ensuring both landlords and tenants have exceptional experiences.",
-      image: "/team/david.jpg",
+      bio: "Neha oversees our rental properties across UP, ensuring both landlords and tenants have smooth experiences with local compliance.",
+      image: "https://images.unsplash.com/photo-1554151228-14d9def656e4?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=500&q=80",
       stats: {
         dealsClosed: 300,
-        experience: "10 years",
+        experience: "7 years",
         specialty: "Property Management"
       }
     }
@@ -80,22 +80,22 @@ export default function AboutUs() {
 
   const statistics: Statistic[] = [
     {
-      value: "10K+",
-      label: "Properties Sold",
+      value: "5K+",
+      label: "Properties Listed",
       icon: <HomeIcon />
     },
     {
-      value: "$5B+",
+      value: "₹500Cr+",
       label: "In Transactions",
       icon: <DollarIcon />
     },
     {
-      value: "98%",
+      value: "97%",
       label: "Client Satisfaction",
       icon: <HeartIcon />
     },
     {
-      value: "25+",
+      value: "40+",
       label: "Years Combined Experience",
       icon: <StarIcon />
     }
@@ -104,11 +104,28 @@ export default function AboutUs() {
   return (
     <>
       <Head>
-        <title>About Us | Premium Real Estate</title>
-        <meta name="description" content="Learn about our mission, values, and the team behind Premium Real Estate" />
+        <title>About Us | Plotify - Premier Real Estate in UP</title>
+        <meta name="description" content="Learn about Plotify's mission, values, and the team revolutionizing UP's real estate market" />
       </Head>
 
       {/* Hero Section */}
+      <div className="relative bg-gradient-to-r from-blue-900 to-blue-700 text-white py-20">
+        <div className="absolute inset-0 bg-black/30">
+          <Image 
+            src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1470&q=80"
+            alt="Luxury property"
+            fill
+            className="object-cover"
+          />
+        </div>
+        <div className="container mx-auto px-4 relative z-10">
+          <div className="max-w-2xl">
+            <h1 className="text-4xl md:text-5xl font-bold mb-6">Redefining Real Estate in Uttar Pradesh</h1>
+            <p className="text-xl md:text-2xl mb-8">Plotify combines local expertise with modern technology to transform your property journey</p>
+          </div>
+        </div>
+      </div>
+
       {/* Tab Navigation */}
       <div className="bg-white sticky top-0 z-20 shadow-sm">
         <div className="container mx-auto px-4">
@@ -140,24 +157,23 @@ export default function AboutUs() {
         {/* Our Story */}
         {activeTab === 'story' && (
           <div className="max-w-4xl mx-auto">
-            <h2 className="text-3xl font-bold mb-8 text-center">Building Trust in Real Estate</h2>
+            <h2 className="text-3xl font-bold mb-8 text-center">Building Trust in UP's Real Estate</h2>
             
             <div className="grid md:grid-cols-2 gap-12 items-center mb-16">
               <div>
-                <h3 className="text-2xl font-semibold mb-4">From Humble Beginnings</h3>
+                <h3 className="text-2xl font-semibold mb-4">From Local Roots to Statewide Presence</h3>
                 <p className="text-gray-600 mb-6">
-                  Founded in 2010 with just three agents, Premium Real Estate has grown to become one of the most trusted names in the industry. 
-                  What started as a small office downtown has expanded to multiple locations across the state.
+                  Founded in 2015 in Lucknow, Plotify started as a small team passionate about bringing transparency to UP's property market. 
+                  What began with just three agents has grown to become one of the most trusted names across Uttar Pradesh.
                 </p>
                 <p className="text-gray-600">
-                  Our founder, Sarah Johnson, saw an opportunity to create a real estate company that prioritized client needs above all else. 
-                  This customer-first approach remains at the heart of everything we do.
+                  Our founder, Rajesh Verma, recognized the need for a modern approach that combines local knowledge with technology to serve both urban and rural property needs.
                 </p>
               </div>
               <div className="relative h-80 rounded-xl overflow-hidden shadow-lg">
                 <Image 
-                  src="/office-early.jpg" 
-                  alt="Our first office"
+                  src="https://images.unsplash.com/photo-1521791136064-7986c2920216?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=500&q=80" 
+                  alt="Our first office in Lucknow"
                   fill
                   className="object-cover"
                 />
@@ -167,20 +183,20 @@ export default function AboutUs() {
             <div className="grid md:grid-cols-2 gap-12 items-center">
               <div className="relative h-80 rounded-xl overflow-hidden shadow-lg order-last md:order-first">
                 <Image 
-                  src="/modern-office.jpg" 
+                  src="https://images.unsplash.com/photo-1605276374104-dee2a0ed3cd6?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=500&q=80" 
                   alt="Our modern office"
                   fill
                   className="object-cover"
                 />
               </div>
               <div>
-                <h3 className="text-2xl font-semibold mb-4">Where We Are Today</h3>
+                <h3 className="text-2xl font-semibold mb-4">Serving All of Uttar Pradesh</h3>
                 <p className="text-gray-600 mb-6">
-                  Today, we're a team of over 50 dedicated professionals serving thousands of clients annually. 
-                  We've embraced technology to enhance our services while maintaining the personal touch that sets us apart.
+                  Today, we're a team of over 75 professionals serving clients across major cities like Lucknow, Kanpur, Varanasi, and Agra, 
+                  as well as emerging markets in smaller towns and rural areas.
                 </p>
                 <p className="text-gray-600">
-                  Our portfolio now includes residential, commercial, and luxury properties, with specialized teams for each market segment.
+                  We've developed specialized expertise in UP's unique property regulations, land records, and development trends to give our clients an unmatched advantage.
                 </p>
               </div>
             </div>
@@ -195,40 +211,39 @@ export default function AboutUs() {
             <div className="mb-16">
               <h3 className="text-2xl font-semibold mb-6 text-center">Our Mission</h3>
               <p className="text-xl text-gray-700 text-center max-w-3xl mx-auto">
-                "To empower people to make confident property decisions through exceptional service, 
-                innovative technology, and unparalleled market knowledge."
+                "To empower UP's residents and investors with transparent, technology-driven real estate solutions that honor local context while embracing modern innovation."
               </p>
             </div>
 
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
               <ValueCard 
-                title="Integrity"
-                description="We believe in complete transparency and honesty in all our dealings."
+                title="Local Expertise"
+                description="Deep understanding of UP's property laws, regulations, and market dynamics."
                 icon={<ShieldIcon />}
               />
               <ValueCard 
-                title="Expertise"
-                description="Our team continuously educates themselves to provide the best advice."
-                icon={<BookIcon />}
-              />
-              <ValueCard 
-                title="Innovation"
-                description="We leverage technology to streamline the buying and selling process."
+                title="Tech-Enabled"
+                description="Digital tools for seamless documentation, verification, and transactions."
                 icon={<LightbulbIcon />}
               />
               <ValueCard 
-                title="Community"
-                description="We're committed to giving back to the neighborhoods we serve."
+                title="Rural Inclusion"
+                description="Special focus on serving UP's rural and semi-urban property markets."
                 icon={<CommunityIcon />}
               />
               <ValueCard 
-                title="Personalization"
-                description="Every client receives a tailored experience based on their unique needs."
+                title="Transparency"
+                description="Clear pricing, honest advice, and no hidden costs in all dealings."
+                icon={<BookIcon />}
+              />
+              <ValueCard 
+                title="NRI Focus"
+                description="Dedicated services for NRIs investing in UP properties."
                 icon={<UserIcon />}
               />
               <ValueCard 
-                title="Results"
-                description="We measure our success by our clients' satisfaction and outcomes."
+                title="Growth Partners"
+                description="We measure success by how we contribute to our clients' prosperity."
                 icon={<ChartIcon />}
               />
             </div>
@@ -238,7 +253,7 @@ export default function AboutUs() {
         {/* Meet the Team */}
         {activeTab === 'team' && (
           <div>
-            <h2 className="text-3xl font-bold mb-12 text-center">Meet Our Expert Team</h2>
+            <h2 className="text-3xl font-bold mb-12 text-center">Meet Our UP Property Experts</h2>
             
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-8 mb-16">
               {teamMembers.map(member => (
@@ -250,8 +265,8 @@ export default function AboutUs() {
               ))}
             </div>
 
-            <div className="bg-gray-50 rounded-xl p-8">
-              <h3 className="text-2xl font-semibold mb-8 text-center">By the Numbers</h3>
+            <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-8 shadow-inner">
+              <h3 className="text-2xl font-semibold mb-8 text-center">Plotify in Numbers</h3>
               <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
                 {statistics.map((stat, index) => (
                   <StatCard key={index} stat={stat} />
@@ -319,18 +334,18 @@ export default function AboutUs() {
       )}
 
       {/* CTA Section */}
-      <div className="bg-blue-600 text-white py-16">
+      <div className="bg-gradient-to-r from-blue-700 to-blue-900 text-white py-16">
         <div className="container mx-auto px-4 text-center">
-          <h2 className="text-3xl font-bold mb-6">Ready to find your dream home?</h2>
+          <h2 className="text-3xl font-bold mb-6">Ready to invest in UP's real estate?</h2>
           <p className="text-xl mb-8 max-w-2xl mx-auto">
-            Our team is here to guide you through every step of the process.
+            Our local experts will guide you through every step of your property journey in Uttar Pradesh.
           </p>
           <div className="flex flex-col sm:flex-row justify-center gap-4">
-            <button className="bg-white text-blue-600 px-8 py-3 rounded-lg font-medium hover:bg-gray-100 transition-colors">
-              Contact Us
+            <button className="bg-white text-blue-600 px-8 py-3 rounded-lg font-medium hover:bg-gray-100 transition-colors shadow-lg hover:shadow-xl">
+              Contact Our Team
             </button>
-            <button className="bg-transparent border-2 border-white px-8 py-3 rounded-lg font-medium hover:bg-white/10 transition-colors">
-              Browse Listings
+            <button className="bg-transparent border-2 border-white px-8 py-3 rounded-lg font-medium hover:bg-white/10 transition-colors shadow-lg hover:shadow-xl">
+              Explore UP Properties
             </button>
           </div>
         </div>
@@ -342,12 +357,12 @@ export default function AboutUs() {
 // Component for Value Cards
 function ValueCard({ title, description, icon }: { title: string; description: string; icon: JSX.Element }) {
   return (
-    <div className="bg-white p-6 rounded-xl shadow-sm hover:shadow-md transition-shadow border border-gray-100">
-      <div className="text-blue-600 mb-4">
+    <div className="bg-white p-6 rounded-xl shadow-sm hover:shadow-md transition-shadow border border-gray-100 hover:border-blue-100 group">
+      <div className="text-blue-600 mb-4 group-hover:text-blue-700 transition-colors">
         {icon}
       </div>
-      <h4 className="text-xl font-semibold mb-2">{title}</h4>
-      <p className="text-gray-600">{description}</p>
+      <h4 className="text-xl font-semibold mb-2 group-hover:text-blue-600 transition-colors">{title}</h4>
+      <p className="text-gray-600 group-hover:text-gray-700 transition-colors">{description}</p>
     </div>
   );
 }
@@ -368,7 +383,7 @@ function TeamMemberCard({ member, onClick }: { member: TeamMember; onClick: () =
         />
       </div>
       <div className="p-4">
-        <h4 className="text-lg font-bold">{member.name}</h4>
+        <h4 className="text-lg font-bold group-hover:text-blue-600 transition-colors">{member.name}</h4>
         <p className="text-blue-600 text-sm">{member.role}</p>
         <p className="text-gray-500 text-sm mt-2 line-clamp-2">{member.bio}</p>
       </div>
@@ -379,11 +394,11 @@ function TeamMemberCard({ member, onClick }: { member: TeamMember; onClick: () =
 // Component for Stat Cards
 function StatCard({ stat }: { stat: Statistic }) {
   return (
-    <div className="bg-white rounded-lg p-6 text-center shadow-sm">
+    <div className="bg-white rounded-lg p-6 text-center shadow-sm hover:shadow-md transition-shadow hover:border-blue-100 border border-transparent">
       <div className="text-blue-600 mb-4 mx-auto w-12 h-12 flex items-center justify-center">
         {stat.icon}
       </div>
-      <p className="text-3xl font-bold mb-2">{stat.value}</p>
+      <p className="text-3xl font-bold mb-2 text-blue-700">{stat.value}</p>
       <p className="text-gray-600">{stat.label}</p>
     </div>
   );

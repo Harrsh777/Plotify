@@ -2,15 +2,21 @@
 
 import Link from 'next/link';
 import React, { useState } from 'react';
-import { FaDownload, FaHome, FaPlusCircle, FaTools, FaPhone, FaChevronDown, FaBars, FaTimes } from 'react-icons/fa';
+import { FaDownload, FaHome, FaPlusCircle, FaTools, FaPhone, FaChevronDown, FaBars, FaTimes, FaHeadset } from 'react-icons/fa';
 import LoginModal from './auth/LoginModal';
 
 const Page: React.FC = () => {
   const [isMobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
+  const [isContactHovered, setContactHovered] = useState(false);
 
   const toggleDropdown = (item: string) => {
     setActiveDropdown(activeDropdown === item ? null : item);
+  };
+
+  const handleLinkClick = (e: React.MouseEvent, path: string) => {
+    e.preventDefault();
+    window.location.href = path;
   };
 
   return (
@@ -32,137 +38,158 @@ const Page: React.FC = () => {
             {/* Desktop Navigation */}
             <div className="hidden md:flex items-center space-x-8">
               <div className="relative group">
-                <a href="#" className="flex items-center text-black hover:text-white transition-colors font-medium">
+                <a href="#" className="flex items-center text-black hover:text-blue-600 transition-colors duration-300 font-medium">
                   <FaDownload className="mr-2" />
                   Download App
-                  <FaChevronDown className="ml-1 text-xs" />
+                  <FaChevronDown className="ml-1 text-xs transition-transform duration-200 group-hover:rotate-180" />
                 </a>
-                <div className="absolute hidden group-hover:block bg-white shadow-lg rounded-md mt-2 py-2 w-48">
-                  <a href="#" className="block px-4 py-2 text-black hover:bg-gray-100">iOS Version</a>
-                  <a href="#" className="block px-4 py-2 text-black hover:bg-gray-100">Android Version</a>
+                <div className="absolute hidden group-hover:block bg-white shadow-lg rounded-md mt-2 py-2 w-48 transition-all duration-300 origin-top transform scale-y-0 group-hover:scale-y-100">
+                  <a href="#ios" onClick={(e) => handleLinkClick(e, '#ios')} className="block px-4 py-2 text-gray-800 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200">iOS Version</a>
+                  <a href="#android" onClick={(e) => handleLinkClick(e, '#android')} className="block px-4 py-2 text-gray-800 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200">Android Version</a>
                 </div>
               </div>
               
-         
-              
-              <a href="addhome" className="flex items-center text-black-700 hover:text-white-600 transition-colors font-medium">
+              <a href="addhome" className="flex items-center text-black hover:text-blue-600 transition-colors duration-300 font-medium">
                 <FaPlusCircle className="mr-2" />
                 Post Your Property
               </a>
            
-              
               <div className="relative group">
-                <a href="#" className="flex items-center text-black-700 hover:text-white transition-colors font-medium">
+                <a href="#" className="flex items-center text-black hover:text-blue-600 transition-colors duration-300 font-medium">
                   <FaTools className="mr-2" />
                   Services
-                  <FaChevronDown className="ml-1 text-xs" />
+                  <FaChevronDown className="ml-1 text-xs transition-transform duration-200 group-hover:rotate-180" />
                 </a>
-                <div className="absolute hidden group-hover:block bg-white shadow-lg rounded-md mt-2 py-2 w-48">
-                  <a href="#" className="block px-4 py-2 text-black-700 hover:bg-gray-100">Valuation</a>
-                  <a href="#" className="block px-4 py-2 text-black-700 hover:bg-gray-100">Legal Assistance</a>
-                  <a href="#" className="block px-4 py-2 text-black-700 hover:bg-gray-100">Financing</a>
+                <div className="absolute hidden group-hover:block bg-white shadow-lg rounded-md mt-2 py-2 w-48 transition-all duration-300 origin-top transform scale-y-0 group-hover:scale-y-100">
+                  <a href="#valuation" onClick={(e) => handleLinkClick(e, '#valuation')} className="block px-4 py-2 text-gray-800 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200">Valuation</a>
+                  <a href="#legal" onClick={(e) => handleLinkClick(e, '#legal')} className="block px-4 py-2 text-gray-800 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200">Legal Assistance</a>
+                  <a href="#financing" onClick={(e) => handleLinkClick(e, '#financing')} className="block px-4 py-2 text-gray-800 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200">Financing</a>
                 </div>
               </div>
-              <Link href="/aboutus" className="flex items-center text-black-700 hover:text-white-600 transition-colors font-medium">
-  <FaPlusCircle className="mr-2" />
-  About Us
-</Link>
+              
+              <Link href="/aboutus" className="flex items-center text-black hover:text-blue-600 transition-colors duration-300 font-medium">
+                <FaPlusCircle className="mr-2" />
+                About Us
+              </Link>
             </div>
-           {/* Contact and New Customer Buttons */}
-<div className="hidden md:flex space-x-3 items-center">
-
-<LoginModal/>
-</div>
-
             
+            {/* Contact and New Customer Buttons */}
+            <div className="hidden md:flex space-x-3 items-center">
+              {/* Contact Us Button */}
+              <Link 
+                href="/contact" 
+                className="relative flex items-center justify-center w-12 h-12 rounded-full bg-blue-600 text-white shadow-lg hover:bg-blue-700 transition-all duration-300 hover:shadow-xl"
+                onMouseEnter={() => setContactHovered(true)}
+                onMouseLeave={() => setContactHovered(false)}
+              >
+                <FaHeadset className="text-xl" />
+                {/* Animated tooltip */}
+                {isContactHovered && (
+                  <div className="absolute -right-2 top-full mt-2 px-3 py-1 bg-black text-white text-sm rounded whitespace-nowrap transform translate-x-0 opacity-0 animate-fadeIn">
+                    Contact Us
+                    <div className="absolute -top-1 left-1/2 w-2 h-2 bg-black transform -translate-x-1/2 rotate-45"></div>
+                  </div>
+                )}
+                {/* Pulse animation when not hovered */}
+                {!isContactHovered && (
+                  <div className="absolute inset-0 rounded-full bg-blue-600 opacity-75 animate-ping"></div>
+                )}
+              </Link>
+              
+              <LoginModal/>
+            </div>
             
             {/* Mobile Menu Button */}
             <button 
-              className="md:hidden text-black-700 focus:outline-none"
+              className="md:hidden text-black focus:outline-none transition-transform duration-300 hover:scale-110"
               onClick={() => setMobileMenuOpen(!isMobileMenuOpen)}
             >
               {isMobileMenuOpen ? <FaTimes size={24} /> : <FaBars size={24} />}
             </button>
           </div>
+        
+
+
+
           
           {/* Mobile Menu */}
           {isMobileMenuOpen && (
-            <div className="md:hidden bg-white py-2 px-4 shadow-lg">
+            <div className="md:hidden bg-white py-2 px-4 shadow-lg transition-all duration-300 ease-in-out">
               <div className="flex flex-col space-y-3">
                 <div>
                   <div 
-                    className="flex items-center justify-between text-black-700 py-2 font-medium"
+                    className="flex items-center justify-between text-black py-2 font-medium hover:text-blue-600 transition-colors duration-200 cursor-pointer"
                     onClick={() => toggleDropdown('download')}
                   >
                     <span className="flex items-center">
                       <FaDownload className="mr-2" />
                       Download App
                     </span>
-                    <FaChevronDown className={`transition-transform ${activeDropdown === 'download' ? 'transform rotate-180' : ''}`} />
+                    <FaChevronDown className={`transition-transform duration-200 ${activeDropdown === 'download' ? 'transform rotate-180' : ''}`} />
                   </div>
                   {activeDropdown === 'download' && (
-                    <div className="pl-8 py-2 space-y-2">
-                      <a href="#" className="block text-black-600">iOS Version</a>
-                      <a href="#" className="block text-black-600">Android Version</a>
+                    <div className="pl-8 py-2 space-y-2 bg-gray-50 rounded-md">
+                      <a href="#ios" onClick={(e) => handleLinkClick(e, '#ios')} className="block text-gray-800 hover:text-blue-600 hover:bg-blue-50 px-3 py-1 rounded transition-colors duration-200">iOS Version</a>
+                      <a href="#android" onClick={(e) => handleLinkClick(e, '#android')} className="block text-gray-800 hover:text-blue-600 hover:bg-blue-50 px-3 py-1 rounded transition-colors duration-200">Android Version</a>
                     </div>
                   )}
                 </div>
                 
                 <div>
                   <div 
-                    className="flex items-center justify-between text-black-700 py-2 font-medium"
+                    className="flex items-center justify-between text-black py-2 font-medium hover:text-blue-600 transition-colors duration-200 cursor-pointer"
                     onClick={() => toggleDropdown('properties')}
                   >
                     <span className="flex items-center">
                       <FaHome className="mr-2" />
                       Properties
                     </span>
-                    <FaChevronDown className={`transition-transform ${activeDropdown === 'properties' ? 'transform rotate-180' : ''}`} />
+                    <FaChevronDown className={`transition-transform duration-200 ${activeDropdown === 'properties' ? 'transform rotate-180' : ''}`} />
                   </div>
                   {activeDropdown === 'properties' && (
-                    <div className="pl-8 py-2 space-y-2">
-                      <a href="#" className="block text-black-600">Residential</a>
-                      <a href="#" className="block text-black-600">Commercial</a>
-                      <a href="#" className="block text-black-600">Vacation Homes</a>
+                    <div className="pl-8 py-2 space-y-2 bg-gray-50 rounded-md">
+                      <a href="#residential" onClick={(e) => handleLinkClick(e, '#residential')} className="block text-gray-800 hover:text-blue-600 hover:bg-blue-50 px-3 py-1 rounded transition-colors duration-200">Residential</a>
+                      <a href="#commercial" onClick={(e) => handleLinkClick(e, '#commercial')} className="block text-gray-800 hover:text-blue-600 hover:bg-blue-50 px-3 py-1 rounded transition-colors duration-200">Commercial</a>
+                      <a href="#vacation" onClick={(e) => handleLinkClick(e, '#vacation')} className="block text-gray-800 hover:text-blue-600 hover:bg-blue-50 px-3 py-1 rounded transition-colors duration-200">Vacation Homes</a>
                     </div>
                   )}
                 </div>
                 
-                <a href="#" className="flex items-center text-black-700 hover:text-white py-2 font-medium">
-                  <FaPlusCircle className="mr-2 hover:text-white " />
+                <a href="addhome" className="flex items-center text-black hover:text-blue-600 py-2 font-medium transition-colors duration-200">
+                  <FaPlusCircle className="mr-2" />
                   Post Your Property
                 </a>
                 
                 <div>
                   <div 
-                    className="flex items-center justify-between text-black-700 py-2 font-medium"
+                    className="flex items-center justify-between text-black py-2 font-medium hover:text-blue-600 transition-colors duration-200 cursor-pointer"
                     onClick={() => toggleDropdown('services')}
                   >
                     <span className="flex items-center">
                       <FaTools className="mr-2" />
                       Services
                     </span>
-                    <FaChevronDown className={`transition-transform ${activeDropdown === 'services' ? 'transform rotate-180' : ''}`} />
+                    <FaChevronDown className={`transition-transform duration-200 ${activeDropdown === 'services' ? 'transform rotate-180' : ''}`} />
                   </div>
                   {activeDropdown === 'services' && (
-                    <div className="pl-8 py-2 space-y-2">
-                      <a href="#" className="block text-black-600">Valuation</a>
-                      <a href="#" className="block text-black-600">Legal Assistance</a>
-                      <a href="#" className="block text-black-600">Financing</a>
+                    <div className="pl-8 py-2 space-y-2 bg-gray-50 rounded-md">
+                      <a href="#valuation" onClick={(e) => handleLinkClick(e, '#valuation')} className="block text-gray-800 hover:text-blue-600 hover:bg-blue-50 px-3 py-1 rounded transition-colors duration-200">Valuation</a>
+                      <a href="#legal" onClick={(e) => handleLinkClick(e, '#legal')} className="block text-gray-800 hover:text-blue-600 hover:bg-blue-50 px-3 py-1 rounded transition-colors duration-200">Legal Assistance</a>
+                      <a href="#financing" onClick={(e) => handleLinkClick(e, '#financing')} className="block text-gray-800 hover:text-blue-600 hover:bg-blue-50 px-3 py-1 rounded transition-colors duration-200">Financing</a>
                     </div>
                   )}
                 </div>
-               <LoginModal/>
-                <a href="#" className="flex items-center justify-center bg-black text-white px-6 py-2 rounded-full hover:bg-blue-700 transition duration-300 font-medium my-2">
-                  <FaPhone className="mr-2" />
+                
+                <LoginModal/>
+                
+                <Link href="/contact" className="flex items-center justify-center bg-black text-white px-6 py-2 rounded-full hover:bg-blue-700 transition duration-300 font-medium my-2">
+                  <FaHeadset className="mr-2" />
                   Contact us
-                </a>
-
+                </Link>
               </div>
             </div>
           )}
         </nav>
-        {/* Text Content */}
       </div>
     </div>
   );
