@@ -80,6 +80,7 @@ export default async function Home({ searchParams }: { searchParams?: { [key: st
     ...home,
     image: home.images?.[0] || null,
   }));
+  
 
   return (
     <HomeClientWrapper> {/* Wrap your page inside this */}
@@ -91,13 +92,32 @@ export default async function Home({ searchParams }: { searchParams?: { [key: st
         <AITextAssistant />
         <Toast />
         <Head>
-          <title>THE PLOTIFY™ Official Site | Buy/Sell/Rent Properties</title>
-          <meta
-            name="description"
-            content="Leading real estate platform in Kanpur offering a wide range of residential and commercial properties. Whether you're buying, renting, or investing, explore property listings, market trends, and price predictions. Trusted by Kanpur home buyers, real estate investors, and those seeking flats, plots, or commercial spaces. Featuring affordable housing, luxury flats, and new property developments. Get expert real estate insights and personalized services. Your go-to platform for Kanpur realty, whether you're searching for properties for sale or rental options in the Kanpur real estate market."
-          />
-          <link rel="icon" href="/favicon.ico" />
-        </Head>
+  <title>THE PLOTIFY™ Official Site | Buy/Sell/Rent Properties</title>
+  <meta
+    name="description"
+    content="Leading real estate platform in Kanpur offering a wide range of residential and commercial properties. Whether you're buying, renting, or investing, explore property listings, market trends, and price predictions. Trusted by Kanpur home buyers, real estate investors, and those seeking flats, plots, or commercial spaces."
+  />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="keywords" content="buy plots in Kanpur, sell property, rent house Kanpur, commercial real estate, residential land, flat for sale Kanpur, Plotify real estate" />
+  <meta name="robots" content="index, follow" />
+  <meta name="author" content="Plotify Team" />
+
+  {/* Open Graph (Facebook & LinkedIn) */}
+  <meta property="og:title" content="Plotify™ – Buy, Sell, or Rent Plots in Kanpur" />
+  <meta property="og:description" content="Find plots, houses, and commercial spaces in Kanpur. Explore trending properties and price predictions." />
+  <meta property="og:image" content="/og-banner.jpg" />
+  <meta property="og:url" content="https://plotify.in" />
+  <meta property="og:type" content="website" />
+
+  {/* Twitter Meta */}
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Plotify™ – Real Estate Platform in Kanpur" />
+  <meta name="twitter:description" content="Discover and invest in top properties in Kanpur. Affordable and luxury listings available." />
+  <meta name="twitter:image" content="/og-banner.jpg" />
+
+  <link rel="canonical" href="https://plotify.in" />
+  <link rel="icon" href="/favicon.ico" />
+</Head>
 
         <div className="px-10 mt-[-150px] width-full">
           <Categories />

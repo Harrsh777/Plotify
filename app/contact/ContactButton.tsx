@@ -2,7 +2,9 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
-import { FaEnvelope, FaPhone } from 'react-icons/fa';
+import { FaEnvelope, FaPhone, FaMapMarkerAlt, FaArrowRight } from 'react-icons/fa';
+import Image from 'next/image';
+import Link from 'next/link';
 
 const ContactUs = () => {
   const [formData, setFormData] = useState({
@@ -40,12 +42,10 @@ const ContactUs = () => {
     setSubmitSuccess(false);
 
     try {
-      // Validate form data
       if (!formData.email || !formData.message) {
         throw new Error('Email and message are required');
       }
 
-      // Prepare submission data
       const submissionData = {
         first_name: formData.firstName.trim(),
         last_name: formData.lastName.trim(),
@@ -56,20 +56,13 @@ const ContactUs = () => {
         created_at: new Date().toISOString()
       };
 
-      // Insert into Supabase
       const { data, error } = await supabase
         .from('contact_submissions')
         .insert([submissionData])
         .select();
 
-      if (error) {
-        console.error('Supabase error:', error);
-        throw error;
-      }
-
-      if (!data) {
-        throw new Error('No data returned from Supabase');
-      }
+      if (error) throw error;
+      if (!data) throw new Error('No data returned from Supabase');
 
       setSubmitSuccess(true);
       setFormData({
@@ -166,7 +159,6 @@ const ContactUs = () => {
                 required
               />
 
-              {/* Services */}
               <div>
                 <h3 className="text-sm font-semibold mb-2">Interested in</h3>
                 <div className="grid grid-cols-2 gap-2 text-sm">
@@ -196,18 +188,48 @@ const ContactUs = () => {
             </form>
           </div>
 
-          {/* Right - Contact Info */}
-          <div className="flex-1 bg-gradient-to-br from-blue-400 to-indigo-600 text-white p-8 flex flex-col justify-between">
+          {/* Right - Contact Info with Image Link */}
+          <div className="flex-1 bg-gradient-to-br from-blue-400 to-indigo-600 text-white p-8 flex flex-col justify-between relative overflow-hidden">
+            {/* Image Link Section */}
+            <Link href="/properties" className="group relative h-48 rounded-xl overflow-hidden shadow-lg mb-6 block">
+              <Image
+                src="https://images.unsplash.com/photo-1560518883-ce09059eeffa?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1473&q=80"
+                alt="Featured Property"
+                fill
+                className="object-cover transition-transform duration-500 group-hover:scale-110"
+              />
+              <div className="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center flex-col p-4 transition-opacity duration-300 group-hover:bg-opacity-40">
+                <h3 className="text-xl font-bold text-center mb-2">Explore Our Featured Properties</h3>
+                <div className="flex items-center text-sm font-medium">
+                  <span>View Listings</span>
+                  <FaArrowRight className="ml-2 transition-transform duration-300 group-hover:translate-x-1" />
+                </div>
+              </div>
+            </Link>
+
             <div>
               <h2 className="text-2xl font-bold mb-6">Let's Connect</h2>
+              <div className="space-y-4">
+                <div className="flex items-center">
+                  <FaEnvelope className="text-blue-200 mr-3" />
+                  <span>info@theplotify.com</span>
+                </div>
+                <div className="flex items-center">
+                  <FaPhone className="text-blue-200 mr-3" />
+                  <span>+1 (555) 123-4567</span>
+                </div>
+                <div className="flex items-start">
+                  <FaMapMarkerAlt className="text-blue-200 mr-3 mt-1" />
+                  <span>
+                    Defence Ave, Defence Colony, Jajmau, <br /> Kanpur, Uttar Pradesh
+                  </span>
+                </div>
+              </div>
             </div>
 
-            <div className="mt-6">
-              <h3 className="font-semibold mb-2 text-sm">Visit Us</h3>
-              <p className="text-xs leading-5">
-                Defence Ave, Defence Colony, Jajmau, <br /> Kanpur, Uttar Pradesh
-              </p>
-            </div>
+            {/* Decorative Elements */}
+            <div className="absolute -bottom-20 -right-20 w-64 h-64 bg-blue-300 rounded-full opacity-10"></div>
+            <div className="absolute -top-10 -left-10 w-40 h-40 bg-indigo-300 rounded-full opacity-10"></div>
           </div>
         </motion.div>
       </div>

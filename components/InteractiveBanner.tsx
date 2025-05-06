@@ -22,15 +22,15 @@ const Page: React.FC = () => {
   return (
     <div className="min-h-screen bg-white">
       {/* Background Image */}
-      <div className="relative w-full overflow-hidden" style={{ height: '21cm' }}>
-        <img 
-          src="https://mrwallpaper.com/images/hd/real-estate-housing-project-3f8n0ifp11a6squw.jpg"
-          alt="Houses" 
-          className="w-full h-auto object-cover transform translate-y-0"
-        />
+      <div className="relative w-full h-screen md:h-[21cm] overflow-hidden">
+      <img 
+  src="https://mrwallpaper.com/images/hd/real-estate-housing-project-3f8n0ifp11a6squw.jpg"
+  alt="Houses" 
+  className="w-full h-auto object-cover transform -translate-y-4 md:translate-y-0"
+/>
 
         {/* Enhanced Navbar */}
-        <nav className="absolute top-0 left-0 w-full z-50 bg-opacity-90 shadow-sm">
+        <nav className="fixed top-0 left-0 w-full z-50 bg-opacity-90 shadow-sm md:bg-opacity-90 md:absolute">
           <div className="container mx-auto px-4 py-3 flex justify-between items-center">
             {/* Logo */}
             <div className="text-3xl font-bold text-black font-serif">THE PLOTIFY</div>
@@ -114,7 +114,7 @@ const Page: React.FC = () => {
           
           {/* Mobile Menu */}
           {isMobileMenuOpen && (
-            <div className="md:hidden bg-white py-2 px-4 shadow-lg transition-all duration-300 ease-in-out">
+           <div className="md:hidden bg-white py-2 px-4 shadow-lg transition-all duration-300 ease-in-out mt-32">
               <div className="flex flex-col space-y-3">
                 <div>
                   <div 
