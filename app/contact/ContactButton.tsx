@@ -57,7 +57,7 @@ const ContactUs = () => {
       };
 
       const { data, error } = await supabase
-        .from('contact_submissions')
+        .from('contacts')
         .insert([submissionData])
         .select();
 
