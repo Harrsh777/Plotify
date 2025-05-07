@@ -20,11 +20,12 @@ export default function Categories() {
   return (
     <div className="w-full flex justify-center">
       {/* Main container - 9cm wide on mobile */}
-      <div className="w-[12cm] md:w-[120%] bg-white md:-mx-10 
-        rounded-t-[30px] md:rounded-t-[40px] rounded-b-none 
-        shadow-none border-t border-x border-gray-200 
-        z-10 mb-6 md:mb-10 mt-0 md:mt-[-80px] 
-        relative -top-[350px] md:-top-0 mx-auto md:mx-0">    
+      <div className="w-[12cm] md:w-[45cm] bg-white 
+    rounded-t-[30px] md:rounded-t-[40px] rounded-b-none 
+    shadow-none md:shadow-none border-t border-x border-gray-200 
+    z-10 mb-6 md:mb-10 mt-0 md:mt-[-80px] 
+    relative -top-[390px] md:-top-0 mx-auto md:mx-auto">
+  
         
         {/* Search Bar container - 8cm wide on mobile */}
         <div className="flex justify-center px-2 pt-3 pb-3 md:px-6 md:pt-8 md:pb-6">
