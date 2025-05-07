@@ -20,37 +20,42 @@ export default function Categories() {
 
   return (
     <div className="w-full flex justify-center">
-      {/* Removed all top spacing/margins and adjusted for mobile */}
-      <div className="w-full md:w-[120%] md:-mx-10 bg-white rounded-t-none md:rounded-t-[30px] shadow-none border-t border-x border-gray-200 z-10 mb-10 -mt-2 md:mt-0">
+      {/* Main container - removed all top margins and adjusted positioning */}
+      <div className="w-full bg-white md:w-[120%] md:-mx-10 
+    rounded-t-[30px] md:rounded-t-[40px] rounded-b-none 
+    shadow-none border-t border-x border-gray-200 
+    z-10 mb-6 md:mb-10 mt-0 md:mt-[-80px] 
+    relative -top-[200px] md:-top-0">    
         
-        {/* Removed top padding completely on mobile */}
-        <div className="px-4 pb-4 md:px-6 md:pt-8 md:pb-6">
-          <FullSearchBar handleClick={handleClick} selectedCategory={cat} />
-        </div>
+      {/* Search Bar - enlarged on mobile */}
+<div className="px-5 pt-3 pb-3 md:px-6 md:pt-8 md:pb-6">  {/* Increased mobile padding */}
+  <div className="scale-120 md:scale-100">  {/* Optional: Slightly scales up on mobile */}
+    <FullSearchBar handleClick={handleClick} selectedCategory={cat} />
+  </div>
+</div>
 
-        {/* Content section with adjusted spacing */}
-        <div className="flex flex-col md:flex-row items-center justify-between px-4 md:px-14 py-6 md:py-10 gap-6">
-          {/* Left - Heading */}
-          <div className="flex-1 text-center md:text-left">
-            <h2 className="text-3xl md:text-5xl lg:text-6xl font-bold text-gray-900 leading-tight">
-              <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-purple-600">
-                Handpicked
-              </span>{" "}
-              <br />
-              Properties
-            </h2>
+        {/* Text Section */}
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between px-4 md:px-14 py-4 md:py-10 gap-4 md:gap-6">
+          {/* Heading */}
+          <div className="flex-1 text-left">
+          <h2 className="text-2xl sm:text-3xl md:text-5xl lg:text-6xl font-bold text-gray-900 leading-tight">
+  <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-purple-600">
+    Handpicked
+  </span>{" "}
+  <span className="hidden sm:inline"> </span>
+  <br className="hidden sm:block" />
+  Properties
+</h2>
           </div>
 
-          {/* Right - Paragraph */}
-          <div className="flex-1 text-align-left md:text-right max-w-lg">
+          {/* Description */}
+          <div className="flex-1 text-left md:text-right max-w-md md:max-w-lg">
             <p className="text-gray-600 text-sm md:text-lg leading-relaxed">
               Browse our exclusive selection of top-rated properties. From modern apartments 
               to spacious family homes, we have something to suit every lifestyle and budget.
             </p>
           </div>
         </div>
-
-        {/* Categories */}
       </div>
     </div>
   );

@@ -22,7 +22,7 @@ const Page: React.FC = () => {
   return (
     <div className="min-h-screen bg-white">
       {/* Background Image */}
-      <div className="relative w-full h-[50vh] md:h-[21cm] overflow-hidden"> {/* Changed h-screen to h-[50vh] for mobile */}
+      <div className="relative w-full h-[50vh] md:h-[22.5cm] overflow-hidden"> {/* Changed h-screen to h-[50vh] for mobile */}
       <img 
         src="https://mrwallpaper.com/images/hd/real-estate-housing-project-3f8n0ifp11a6squw.jpg"
         alt="Houses" 
@@ -31,12 +31,12 @@ const Page: React.FC = () => {
 
         {/* Enhanced Navbar */}
         <nav className="fixed top-0 left-0 w-full z-50 bg-opacity-90 shadow-sm md:bg-opacity-90 md:absolute">
-          <div className="container mx-auto px-4 py-3 flex justify-between items-center">
-            {/* Logo */}
-            <div className="text-3xl font-bold text-black font-serif">THE PLOTIFY</div>
-            
-            {/* Desktop Navigation */}
-            <div className="hidden md:flex items-center space-x-8">
+        <div className="container mx-auto px-4 py-3 flex justify-between items-center">
+    {/* Logo */}
+    <div className="text-2xl md:text-3xl font-bold text-black font-serif">THE PLOTIFY</div>
+    
+    {/* Desktop Navigation - hidden on mobile */}
+    <div className="hidden md:flex items-center space-x-8">
               <div className="relative group">
                 <a href="#" className="flex items-center text-black hover:text-blue-600 transition-colors duration-300 font-medium">
                   <FaDownload className="mr-2" />
@@ -115,7 +115,7 @@ const Page: React.FC = () => {
           {/* Mobile Menu */}
           {isMobileMenuOpen && (
            <div className="md:hidden bg-white py-2 px-4 shadow-lg transition-all duration-300 ease-in-out mt-32">
-              <div className="flex flex-col space-y-3">
+             <div className="md:hidden bg-white w-full py-3 px-4 shadow-lg">
                 <div>
                   <div 
                     className="flex items-center justify-between text-black py-2 font-medium hover:text-blue-600 transition-colors duration-200 cursor-pointer"

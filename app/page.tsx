@@ -2,21 +2,14 @@ import React from "react";
 import { createServerComponentClient } from "@supabase/auth-helpers-nextjs";
 import { cookies } from "next/headers";
 import InteractiveBanner from "@/components/InteractiveBanner";
-import Navbar from "@/components/base/Navbar";
 import Toast from "@/components/base/Toast";
 import Categories from "@/components/common/Categories";
 import ScrollSearchBar from "@/components/ScrollSearchBar";
 import FloatingBookAVisit from "@/components/FloatingBookAVisit";
-import ChatAssistant from "@/components/base/ChatAssistant";
 import PropertyTypesSection from "@/components/PropertyTypesSection";
-import WhatsAppButton from "@/components/WhatsAppButton";
-import CommercialSpacesSection from "@/components/CommercialSpacesSection";
 import TrendingProperties from "@/components/TrendingProperties";
-import PropertySection from "@/components/PostPropertySection";
 import RealEstateSection from "@/components/RealEstateSection";
-import ClientSection from "@/components/ClientSection";
 import UnderConstructionProjects from "@/components/Underconstruction";
-import WhyChooseUsSection from "@/components/WhyChooseUsSection";
 import AreaConverter from "@/components/AreaConverter";
 import PostPropertySection from "@/components/ui/PostPropertySteps";
 import PricePrediction from "@/components/PricePrediction";
@@ -27,12 +20,9 @@ import HelpSection from "@/components/HelpSection";
 import ReviewSection from "@/components/ReviewSection";
 import Footer from "@/components/base/Footer";
 import HomeCardList from "@/components/HomeCardList";
-import AgentSection from "@/components/AgentSection";
 import Homebar from "@/components/base/Homebar";
 import NeighborhoodVibeScore from "@/components/NeighbourhoodVibeScore";
-import FullSearchBar from "@/components/SearchBar";
 import Naavbar from "./navbar";
-import SmartBudgetTracker from "./SmartBudgetTracker";
 import Example from "@/components/carouseldemo";
 import { TracingBeamDemo } from "./Tracingbeam";
 import VisionPage from "./vision";
@@ -119,7 +109,7 @@ export default async function Home({ searchParams }: { searchParams?: { [key: st
   <link rel="icon" href="/favicon.ico" />
 </Head>
 
-        <div className="px-10 mt-[-150px] width-full">
+        <div className="px-10 mt-[-150px] width-full mb-[-110px]">
           <Categories />
         </div>
 

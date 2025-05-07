@@ -50,13 +50,10 @@ export default function HomeCard({
   }, [images]);
 
   return (
-    <div className="ml-[1cm]" style={{ width: "10cm" }}>
+    <div className="mx-auto w-[9cm] h-[10cm] sm:w-[10cm] sm:h-[12cm] sm:ml-[1cm]">
       <Link href={`/home/${home.id}`} passHref>
         <div
-          className="relative text-start bg-white rounded-2xl shadow-md overflow-hidden transition-all duration-300 hover:shadow-lg hover:scale-[1.02] group"
-          style={{
-            height: "12cm",
-          }}
+          className="relative text-start bg-white rounded-2xl shadow-md overflow-hidden transition-all duration-300 hover:shadow-lg hover:scale-[1.02] group w-full h-full"
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
         >
@@ -69,6 +66,7 @@ export default function HomeCard({
               className="object-cover object-center transition-all duration-500 group-hover:scale-105"
               unoptimized
               priority
+              sizes="(max-width: 640px) 4cm, 10cm"
             />
 
             {/* Overlay Gradient */}
@@ -77,7 +75,7 @@ export default function HomeCard({
             {/* Details Section - Only visible on hover */}
             {showDetails && (
               <div
-                className={`absolute bottom-0 left-0 w-full bg-black/70 text-white p-4 transition-all duration-500 ${
+                className={`absolute bottom-0 left-0 w-full bg-black/70 text-white p-2 sm:p-4 transition-all duration-500 ${
                   isHovered ? "translate-y-0 opacity-100" : "translate-y-full opacity-0"
                 }`}
                 style={{
@@ -85,17 +83,17 @@ export default function HomeCard({
                   borderBottomRightRadius: "1rem",
                 }}
               >
-                <h3 className="text-lg font-semibold">{home.title}</h3>
-                <p className="text-sm mt-1">
-                  Location: {home.city}, {home.country}
+                <h3 className="text-sm sm:text-lg font-semibold">{home.title}</h3>
+                <p className="text-xs sm:text-sm mt-1">
+                  {home.city}, {home.country}
                 </p>
-                <p className="text-sm mt-1">
-                  Price: {typeof home.price === "number"
+                <p className="text-xs sm:text-sm mt-1">
+                  {typeof home.price === "number"
                     ? `$${home.price.toLocaleString()}`
                     : home.price}
                 </p>
                 <button
-                  className="mt-3 w-full py-2 rounded-full bg-blue-600 hover:bg-blue-700 transition-all duration-300 text-sm font-semibold"
+                  className="mt-1 sm:mt-3 w-full py-1 sm:py-2 rounded-full bg-blue-600 hover:bg-blue-700 transition-all duration-300 text-xs sm:text-sm font-semibold"
                 >
                   Details
                 </button>
@@ -107,19 +105,19 @@ export default function HomeCard({
               <>
                 <button
                   onClick={handleNextImage}
-                  className={`absolute top-1/2 right-3 transform -translate-y-1/2 flex items-center justify-center rounded-full transition-all duration-200 ${
+                  className={`absolute top-1/2 right-1 sm:right-3 transform -translate-y-1/2 flex items-center justify-center rounded-full transition-all duration-200 ${
                     isHovered ? "opacity-100" : "opacity-0"
                   }`}
                   style={{
-                    height: buttonHeight,
-                    width: buttonHeight,
+                    height: `calc(${buttonHeight} * 0.7)`,
+                    width: `calc(${buttonHeight} * 0.7)`,
                     backgroundColor: "rgba(255,255,255,0.9)",
                     boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
                   }}
                 >
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
-                    className="h-5 w-5 text-gray-800"
+                    className="h-3 w-3 sm:h-5 sm:w-5 text-gray-800"
                     viewBox="0 0 20 20"
                     fill="currentColor"
                   >
@@ -133,19 +131,19 @@ export default function HomeCard({
 
                 <button
                   onClick={handlePrevImage}
-                  className={`absolute top-1/2 left-3 transform -translate-y-1/2 flex items-center justify-center rounded-full transition-all duration-200 ${
+                  className={`absolute top-1/2 left-1 sm:left-3 transform -translate-y-1/2 flex items-center justify-center rounded-full transition-all duration-200 ${
                     isHovered ? "opacity-100" : "opacity-0"
                   }`}
                   style={{
-                    height: buttonHeight,
-                    width: buttonHeight,
+                    height: `calc(${buttonHeight} * 0.7)`,
+                    width: `calc(${buttonHeight} * 0.7)`,
                     backgroundColor: "rgba(255,255,255,0.9)",
                     boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
                   }}
                 >
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
-                    className="h-5 w-5 text-gray-800"
+                    className="h-3 w-3 sm:h-5 sm:w-5 text-gray-800"
                     viewBox="0 0 20 20"
                     fill="currentColor"
                   >
