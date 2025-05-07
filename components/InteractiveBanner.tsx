@@ -22,12 +22,12 @@ const Page: React.FC = () => {
   return (
     <div className="min-h-screen bg-white">
       {/* Background Image */}
-      <div className="relative w-full h-screen md:h-[21cm] overflow-hidden">
+      <div className="relative w-full h-[50vh] md:h-[21cm] overflow-hidden"> {/* Changed h-screen to h-[50vh] for mobile */}
       <img 
-  src="https://mrwallpaper.com/images/hd/real-estate-housing-project-3f8n0ifp11a6squw.jpg"
-  alt="Houses" 
-  className="w-full h-auto object-cover transform -translate-y-4 md:translate-y-0"
-/>
+        src="https://mrwallpaper.com/images/hd/real-estate-housing-project-3f8n0ifp11a6squw.jpg"
+        alt="Houses" 
+        className="w-full h-full object-cover transform -translate-y-4 md:translate-y-0"
+      />
 
         {/* Enhanced Navbar */}
         <nav className="fixed top-0 left-0 w-full z-50 bg-opacity-90 shadow-sm md:bg-opacity-90 md:absolute">
