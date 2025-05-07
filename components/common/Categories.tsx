@@ -24,7 +24,7 @@ export default function Categories() {
     rounded-t-[30px] md:rounded-t-[40px] rounded-b-none 
     shadow-none md:shadow-none border-t border-x border-gray-200 
     z-10 mb-6 md:mb-10 mt-0 md:mt-[-80px] 
-    relative -top-[390px] md:-top-0 mx-auto md:mx-auto">
+    relative -top-[450px] md:-top-0 mx-auto md:mx-auto">
   
         
         {/* Search Bar container - 8cm wide on mobile */}
