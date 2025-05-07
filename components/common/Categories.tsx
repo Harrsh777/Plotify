@@ -1,7 +1,6 @@
 "use client";
 
 import { categories } from "@/config/categories";
-import Image from "next/image";
 import React, { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import FullSearchBar from "../SearchBar";
@@ -20,32 +19,32 @@ export default function Categories() {
 
   return (
     <div className="w-full flex justify-center">
-      {/* Main container - removed all top margins and adjusted positioning */}
-      <div className="w-full bg-white md:w-[120%] md:-mx-10 
-    rounded-t-[30px] md:rounded-t-[40px] rounded-b-none 
-    shadow-none border-t border-x border-gray-200 
-    z-10 mb-6 md:mb-10 mt-0 md:mt-[-80px] 
-    relative -top-[200px] md:-top-0">    
+      {/* Main container - 9cm wide on mobile */}
+      <div className="w-[12cm] md:w-[120%] bg-white md:-mx-10 
+        rounded-t-[30px] md:rounded-t-[40px] rounded-b-none 
+        shadow-none border-t border-x border-gray-200 
+        z-10 mb-6 md:mb-10 mt-0 md:mt-[-80px] 
+        relative -top-[280px] md:-top-0 mx-auto md:mx-0">    
         
-      {/* Search Bar - enlarged on mobile */}
-<div className="px-5 pt-3 pb-3 md:px-6 md:pt-8 md:pb-6">  {/* Increased mobile padding */}
-  <div className="scale-120 md:scale-100">  {/* Optional: Slightly scales up on mobile */}
-    <FullSearchBar handleClick={handleClick} selectedCategory={cat} />
-  </div>
-</div>
+        {/* Search Bar container - 8cm wide on mobile */}
+        <div className="flex justify-center px-2 pt-3 pb-3 md:px-6 md:pt-8 md:pb-6">
+          <div className="w-[10cm] md:w-full">  {/* 8cm width on mobile, full width on desktop */}
+            <FullSearchBar handleClick={handleClick} selectedCategory={cat} />
+          </div>
+        </div>
 
         {/* Text Section */}
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between px-4 md:px-14 py-4 md:py-10 gap-4 md:gap-6">
           {/* Heading */}
           <div className="flex-1 text-left">
-          <h2 className="text-2xl sm:text-3xl md:text-5xl lg:text-6xl font-bold text-gray-900 leading-tight">
-  <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-purple-600">
-    Handpicked
-  </span>{" "}
-  <span className="hidden sm:inline"> </span>
-  <br className="hidden sm:block" />
-  Properties
-</h2>
+            <h2 className="text-2xl sm:text-3xl md:text-5xl lg:text-6xl font-bold text-gray-900 leading-tight">
+              <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-purple-600">
+                Handpicked
+              </span>{" "}
+              <span className="hidden sm:inline"> </span>
+              <br className="hidden sm:block" />
+              Properties
+            </h2>
           </div>
 
           {/* Description */}

@@ -102,19 +102,17 @@ export default function HomeCard({
 
             {/* Navigation Arrows */}
             {images.length > 1 && (
-              <>
-                <button
-                  onClick={handleNextImage}
-                  className={`absolute top-1/2 right-1 sm:right-3 transform -translate-y-1/2 flex items-center justify-center rounded-full transition-all duration-200 ${
-                    isHovered ? "opacity-100" : "opacity-0"
-                  }`}
-                  style={{
-                    height: `calc(${buttonHeight} * 0.7)`,
-                    width: `calc(${buttonHeight} * 0.7)`,
-                    backgroundColor: "rgba(255,255,255,0.9)",
-                    boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
-                  }}
-                >
+  <>
+    <button
+      onClick={handleNextImage}
+      className="absolute top-1/2 right-1 sm:right-3 transform -translate-y-1/2 flex items-center justify-center rounded-full opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all duration-200"
+      style={{
+        height: `calc(${buttonHeight} * 0.7)`,
+        width: `calc(${buttonHeight} * 0.7)`,
+        backgroundColor: "rgba(255,255,255,0.9)",
+        boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
+      }}
+    >
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
                     className="h-3 w-3 sm:h-5 sm:w-5 text-gray-800"
@@ -130,17 +128,15 @@ export default function HomeCard({
                 </button>
 
                 <button
-                  onClick={handlePrevImage}
-                  className={`absolute top-1/2 left-1 sm:left-3 transform -translate-y-1/2 flex items-center justify-center rounded-full transition-all duration-200 ${
-                    isHovered ? "opacity-100" : "opacity-0"
-                  }`}
-                  style={{
-                    height: `calc(${buttonHeight} * 0.7)`,
-                    width: `calc(${buttonHeight} * 0.7)`,
-                    backgroundColor: "rgba(255,255,255,0.9)",
-                    boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
-                  }}
-                >
+      onClick={handlePrevImage}
+      className="absolute top-1/2 left-1 sm:left-3 transform -translate-y-1/2 flex items-center justify-center rounded-full opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all duration-200"
+      style={{
+        height: `calc(${buttonHeight} * 0.7)`,
+        width: `calc(${buttonHeight} * 0.7)`,
+        backgroundColor: "rgba(255,255,255,0.9)",
+        boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
+      }}
+    >
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
                     className="h-3 w-3 sm:h-5 sm:w-5 text-gray-800"
