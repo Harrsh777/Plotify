@@ -109,7 +109,7 @@ export default async function Home({ searchParams }: { searchParams?: { [key: st
   <link rel="icon" href="/favicon.ico" />
 </Head>
 
-        <div className="px-10 mt-[-150px] width-full mb-[-280px]">
+        <div className="px-10 mt-[-150px] width-full mb-[-340px]">
           <Categories />
         </div>
 
@@ -131,7 +131,10 @@ export default async function Home({ searchParams }: { searchParams?: { [key: st
         )}
 
         <RealEstateSection />
-        <Example />
+        <div className="hidden md:block">
+  <Example />
+</div>
+
         <VisionPage />
 
         {underConstructionWithImage && underConstructionWithImage.length > 0 && (

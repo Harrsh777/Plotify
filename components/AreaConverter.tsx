@@ -75,7 +75,6 @@ const AreaConverter = () => {
     setFromUnit(toUnit);
     setToUnit(temp);
   };
-
   return (
     <div className="min-h-screen bg-white flex items-center justify-center p-4">
       <motion.div 
@@ -83,32 +82,34 @@ const AreaConverter = () => {
         animate={{ opacity: 1, y: 0 }}
         className="bg-white rounded-xl shadow-2xl overflow-hidden w-full max-w-3xl"
       >
-        <div className="bg-gradient-to-r from-blue-300 to-blue-600 p-6 text-white">
-          <div className="flex items-center justify-between">
+        {/* Header - Adjusted for mobile */}
+        <div className="bg-gradient-to-r from-blue-300 to-blue-600 p-4 md:p-6 text-white">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
             <div>
-              <h1 className="text-2xl font-bold flex items-center">
+              <h1 className="text-xl md:text-2xl font-bold flex items-center">
                 <FaCalculator className="mr-2" />
                 Area Converter
               </h1>
-              <p className="text-white mt-1">
+              <p className="text-white text-sm md:text-base mt-1">
                 Convert between different area measurement units
               </p>
             </div>
-            <div className="bg-white/20 rounded-lg px-3 py-1 text-sm">
+            <div className="bg-white/20 rounded-lg px-3 py-1 text-xs md:text-sm self-start md:self-auto">
               {selectedState}
             </div>
           </div>
         </div>
 
-        <div className="p-6">
-          <div className="mb-6">
-            <label className="block text-gray-700 font-medium mb-2">
+        <div className="p-4 md:p-6">
+          {/* State Selector - Full width on mobile */}
+          <div className="mb-4 md:mb-6">
+            <label className="block text-gray-700 text-sm md:text-base font-medium mb-1 md:mb-2">
               Select State (for regional units)
             </label>
             <select
               value={selectedState}
               onChange={(e) => setSelectedState(e.target.value)}
-              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+              className="w-full p-2 md:p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition text-sm md:text-base"
             >
               {states.map((state) => (
                 <option key={state} value={state}>
@@ -118,32 +119,35 @@ const AreaConverter = () => {
             </select>
           </div>
 
-          <div className="mb-6">
-            <label className="block text-gray-700 font-medium mb-2">
+          {/* Input Value - Adjusted spacing */}
+          <div className="mb-4 md:mb-6">
+            <label className="block text-gray-700 text-sm md:text-base font-medium mb-1 md:mb-2">
               Enter Value
             </label>
             <input
               type="number"
               value={inputValue}
               onChange={(e) => setInputValue(Number(e.target.value))}
-              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-700 transition text-lg font-semibold"
+              className="w-full p-2 md:p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-700 transition text-base md:text-lg font-semibold"
               min="0"
             />
           </div>
 
-          <div className="flex flex-col md:flex-row items-center justify-between gap-6 mb-8">
-            <div className="flex-1 w-full">
-              <div className="flex items-center justify-between mb-2">
-                <label className="block text-gray-700 font-medium">From</label>
+          {/* Conversion Units - Stacked on mobile */}
+          <div className="flex flex-col items-center gap-4 mb-6 md:flex-row md:justify-between md:gap-6 md:mb-8">
+            <div className="w-full">
+              <div className="flex items-center justify-between mb-1 md:mb-2">
+                <label className="block text-gray-700 text-sm md:text-base font-medium">From</label>
                 <div 
                   className="relative"
                   onMouseEnter={() => setShowFromTooltip(true)}
                   onMouseLeave={() => setShowFromTooltip(false)}
+                  onClick={() => setShowFromTooltip(!showFromTooltip)} // Added for mobile
                 >
-                  <FaInfoCircle className="text-blue-500 cursor-pointer" />
+                  <FaInfoCircle className="text-blue-500 cursor-pointer text-sm md:text-base" />
                   {showFromTooltip && (
-                    <div className="absolute z-10 left-0 mt-2 w-64 p-3 bg-white shadow-lg rounded-lg border border-gray-200">
-                      <p className="text-sm text-gray-700">{unitDescriptions[fromUnit]}</p>
+                    <div className="absolute z-10 left-0 mt-2 w-48 md:w-64 p-2 md:p-3 bg-white shadow-lg rounded-lg border border-gray-200 text-xs md:text-sm">
+                      {unitDescriptions[fromUnit]}
                     </div>
                   )}
                 </div>
@@ -151,7 +155,7 @@ const AreaConverter = () => {
               <select
                 value={fromUnit}
                 onChange={(e) => setFromUnit(e.target.value as MeasurementUnit)}
-                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                className="w-full p-2 md:p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition text-sm md:text-base"
               >
                 {Object.keys(measurementUnits).map((unit) => (
                   <option key={unit} value={unit}>
@@ -165,24 +169,25 @@ const AreaConverter = () => {
               onClick={swapUnits}
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.9 }}
-              className="p-3 bg-blue-100 rounded-full text-blue-600 hover:bg-blue-200 transition"
+              className="p-2 md:p-3 bg-blue-100 rounded-full text-blue-600 hover:bg-blue-200 transition transform rotate-90 md:rotate-0"
               aria-label="Swap units"
             >
-              <FaExchangeAlt className="text-xl" />
+              <FaExchangeAlt className="text-lg md:text-xl" />
             </motion.button>
 
-            <div className="flex-1 w-full">
-              <div className="flex items-center justify-between mb-2">
-                <label className="block text-gray-700 font-medium">To</label>
+            <div className="w-full">
+              <div className="flex items-center justify-between mb-1 md:mb-2">
+                <label className="block text-gray-700 text-sm md:text-base font-medium">To</label>
                 <div 
                   className="relative"
                   onMouseEnter={() => setShowToTooltip(true)}
                   onMouseLeave={() => setShowToTooltip(false)}
+                  onClick={() => setShowToTooltip(!showToTooltip)} // Added for mobile
                 >
-                  <FaInfoCircle className="text-blue-500 cursor-pointer" />
+                  <FaInfoCircle className="text-blue-500 cursor-pointer text-sm md:text-base" />
                   {showToTooltip && (
-                    <div className="absolute z-10 right-0 mt-2 w-64 p-3 bg-white shadow-lg rounded-lg border border-gray-200">
-                      <p className="text-sm text-gray-700">{unitDescriptions[toUnit]}</p>
+                    <div className="absolute z-10 right-0 mt-2 w-48 md:w-64 p-2 md:p-3 bg-white shadow-lg rounded-lg border border-gray-200 text-xs md:text-sm">
+                      {unitDescriptions[toUnit]}
                     </div>
                   )}
                 </div>
@@ -190,7 +195,7 @@ const AreaConverter = () => {
               <select
                 value={toUnit}
                 onChange={(e) => setToUnit(e.target.value as MeasurementUnit)}
-                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                className="w-full p-2 md:p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition text-sm md:text-base"
               >
                 {Object.keys(measurementUnits).map((unit) => (
                   <option key={unit} value={unit}>
@@ -201,20 +206,21 @@ const AreaConverter = () => {
             </div>
           </div>
 
+          {/* Result - Adjusted padding */}
           <AnimatePresence>
             {convertedValue !== null && (
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                className="bg-blue-50 rounded-xl p-6 border border-blue-100"
+                className="bg-blue-50 rounded-xl p-4 md:p-6 border border-blue-100"
               >
                 <div className="text-center">
-                  <p className="text-gray-600 mb-2">Conversion Result</p>
-                  <h3 className="text-3xl font-bold text-blue-600 mb-2">
+                  <p className="text-gray-600 text-sm md:text-base mb-1 md:mb-2">Conversion Result</p>
+                  <h3 className="text-2xl md:text-3xl font-bold text-blue-600 mb-1 md:mb-2">
                     {convertedValue.toFixed(4)} <span className="text-gray-700">{toUnit}</span>
                   </h3>
-                  <p className="text-gray-600">
+                  <p className="text-gray-600 text-sm md:text-base">
                     {inputValue} {fromUnit} = {convertedValue.toFixed(4)} {toUnit}
                   </p>
                 </div>
@@ -222,7 +228,8 @@ const AreaConverter = () => {
             )}
           </AnimatePresence>
 
-          <div className="mt-6 text-center text-gray-500 text-sm">
+          {/* Footer note */}
+          <div className="mt-4 md:mt-6 text-center text-gray-500 text-xs md:text-sm">
             <p>Note: Conversion rates may vary slightly by region</p>
           </div>
         </div>
