@@ -44,6 +44,27 @@ export default function AddHomeForm() {
   const [imagePreviews, setImagePreviews] = useState<{file: File, preview: string}[]>([]);
   const [currentStep, setCurrentStep] = useState(1);
   const [progress, setProgress] = useState(25);
+  const sendConfirmationEmail = async (email: string, propertyTitle: string) => {
+    try {
+      const response = await fetch('/api/send-confirmation-email', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email,
+          propertyTitle
+        }),
+      });
+  
+      if (!response.ok) {
+        throw new Error('Failed to send confirmation email');
+      }
+    } catch (error) {
+      console.error('Email sending error:', error);
+      // You can choose to show a toast here or silently fail
+    }
+  };
 
   const {
     control,
@@ -94,6 +115,11 @@ export default function AddHomeForm() {
       // Verify user
       const { data: { user }, error: authError } = await supabase.auth.getUser();
       if (authError || !user) throw new Error("Authentication required");
+      
+      // Check if email exists
+      if (!user.email) {
+        throw new Error("User email not found. Please ensure your account has an email address.");
+      }
   
       // Validate images
       if (imagePreviews.length === 0) throw new Error("At least one image required");
@@ -107,11 +133,11 @@ export default function AddHomeForm() {
           .upload(fileName, file);
   
         if (uploadError) throw uploadError;
-        imagePaths.push(fileName); // Store just the file path
+        imagePaths.push(fileName);
       }
   
-      // Save property with just the paths
-      const { error } = await supabase.from('homes').insert({
+      // Save property to pending table first
+      const { error } = await supabase.from('pending_homes').insert({
         title: data.title,
         country: data.country,
         state: data.state,
@@ -120,12 +146,22 @@ export default function AddHomeForm() {
         sqft: data.sqft,
         description: data.description,
         categories: data.categories,
-        images: imagePaths, // Store array of paths (not full URLs)
+        images: imagePaths,
+        status: 'pending',
+        created_at: new Date().toISOString(),
+        user_id: user.id
       });
   
       if (error) throw error;
   
-      toast.success("Property listed successfully!");
+      // Show success toast
+      toast.success("Thank you for choosing Plotify! Your property has been sent to our professionals. Once verified, it will be uploaded.", {
+        autoClose: 5000
+      });
+      
+      // Send confirmation email - now we're sure user.email exists
+      await sendConfirmationEmail(user.email, data.title);
+      
       router.push("/");
   
     } catch (error: any) {

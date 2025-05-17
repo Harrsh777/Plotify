@@ -4,7 +4,7 @@ export type Database = {
       Tables: {
         homes: {
           Row: {
-            id: string;
+            id: number;
             title: string;
             city: string;
             state: string;
@@ -52,7 +52,26 @@ export type Database = {
             // Add other user fields as needed
           };
         };
-        
+        pending_homes: {
+          Row: {
+            title: string;
+            city: string;
+            country: string;
+            state: string;
+            home: string;
+            id: number;
+            email: string;
+            phone: string;
+            message: string;
+            services: string;
+            first_name: string | null;
+            last_name: string | null;
+            role: 'user' | 'admin';
+            status: 'active' | 'inactive';
+           
+            created_at: string;
+          };
+        };
       };
     };
   };

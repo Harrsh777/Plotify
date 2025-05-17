@@ -82,7 +82,7 @@ const PropertyTypesSection: React.FC = () => {
             The Future of Real Estate
           </motion.span>
           <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-6">
-            Discover <span className="text-brand">Plotify</span> Properties
+            Discover <span className="text-brand">The Plotify</span> Properties
           </h2>
           <div className="max-w-3xl mx-auto">
             <p className="text-lg text-gray-600 mb-8">

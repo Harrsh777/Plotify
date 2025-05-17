@@ -70,6 +70,7 @@
     "react-toastify": "^10.0.5",
     "react-tooltip": "^5.28.0",
     "recharts": "^2.12.7",
+    "resend": "^4.5.1",
     "swr": "^2.2.5",
     "tabler": "^1.0.0",
     "tailwind-merge": "^2.4.0",
