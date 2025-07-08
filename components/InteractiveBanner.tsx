@@ -57,7 +57,7 @@ const Page: React.FC = () => {
                 font-extrabold text-gray-900
                 tracking-tight leading-none
                 font-serif
-                transform transition-colors duration-300 hover:text-blue-700
+                transform transition-colors duration-300 
               ">
                 THE PLOTIFY
               </div>

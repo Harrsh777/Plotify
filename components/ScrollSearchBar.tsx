@@ -76,7 +76,7 @@ const ScrollSearchBar = ({ session }: { session: object | null }) => {
             className="text-xl md:text-2xl font-bold text-blue-600 cursor-pointer"
             onClick={() => router.push('/')}
           >
-            The Plotify
+            THE PLOTIFY
           </div>
           
           {/* Desktop Navigation */}
