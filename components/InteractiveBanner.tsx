@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import React, { useState } from 'react';
 import { FaDownload, FaHome, FaPlusCircle, FaTools, FaPhone, FaChevronDown, FaBars, FaTimes, FaHeadset } from 'react-icons/fa';
-import LoginModal from './auth/LoginModal';
+import { Building2 } from 'lucide-react'; // Changed from RiBuilding2Line to Building2 for modern icon
+import LoginModal from './auth/LoginModal'; // Assuming LoginModal is in the same directory structure
 
 const Page: React.FC = () => {
   const [isMobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -20,12 +21,13 @@ const Page: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-white">
+    // Added font-inter to the root div for consistent typography
+<div className="min-h-screen bg-transparent font-inter">
       {/* Background Image - Fixed overflow */}
       <div className="relative w-full h-[50vh] md:h-[22.5cm] overflow-hidden">
-        <img 
+        <img
           src="https://mrwallpaper.com/images/hd/real-estate-housing-project-3f8n0ifp11a6squw.jpg"
-          alt="Houses" 
+          alt="Houses"
           className="w-full h-full object-cover object-center md:object-top transform md:-translate-y-0"
           style={{
             maxWidth: '100%',
@@ -35,11 +37,32 @@ const Page: React.FC = () => {
         />
 
         {/* Enhanced Navbar */}
-        <nav className="fixed top-0 left-0 w-full z-50 bg-opacity-90 shadow-sm md:bg-opacity-90 md:absolute">
+        <nav className="fixed top-0 left-0 w-full z-50 bg-transparent bg-opacity-90 shadow-sm md:bg-opacity-90 md:absolute">
           <div className="container mx-auto px-4 py-3 flex justify-between items-center">
-            {/* Logo */}
-            <div className="text-2xl md:text-3xl font-bold text-black font-serif">THE PLOTIFY</div>
-            
+            {/* Logo - Integrated the enhanced Plotify logo */}
+            <div className="flex items-center">
+              {/* Icon with a subtle gradient and rounded background */}
+              <div className="
+                p-2 mr-2 // Adjusted padding and margin for navbar fit
+                rounded-full bg-gradient-to-br from-blue-500 to-indigo-600
+                shadow-md flex-shrink-0
+                transform transition-transform duration-300 hover:rotate-6
+              ">
+                <Building2 className="text-white text-2xl md:text-3xl" /> {/* Adjusted icon size for navbar */}
+              </div>
+
+              {/* Text logo with improved typography */}
+              <div className="
+                text-2xl md:text-3xl // Adjusted text size for navbar
+                font-extrabold text-gray-900
+                tracking-tight leading-none
+                font-serif
+                transform transition-colors duration-300 hover:text-blue-700
+              ">
+                THE PLOTIFY
+              </div>
+            </div>
+
             {/* Desktop Navigation - hidden on mobile */}
             <div className="hidden md:flex items-center space-x-8">
               <div className="relative group">
@@ -53,12 +76,12 @@ const Page: React.FC = () => {
                   <a href="#android" onClick={(e) => handleLinkClick(e, '#android')} className="block px-4 py-2 text-gray-800 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200">Android Version</a>
                 </div>
               </div>
-              
+
               <a href="addhome" className="flex items-center text-black hover:text-blue-600 transition-colors duration-300 font-medium">
                 <FaPlusCircle className="mr-2" />
                 Post Your Property
               </a>
-           
+
               <div className="relative group">
                 <a href="#" className="flex items-center text-black hover:text-blue-600 transition-colors duration-300 font-medium">
                   <FaTools className="mr-2" />
@@ -71,18 +94,18 @@ const Page: React.FC = () => {
                   <a href="#financing" onClick={(e) => handleLinkClick(e, '#financing')} className="block px-4 py-2 text-gray-800 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200">Financing</a>
                 </div>
               </div>
-              
+
               <Link href="/aboutus" className="flex items-center text-black hover:text-blue-600 transition-colors duration-300 font-medium">
                 <FaPlusCircle className="mr-2" />
                 About Us
               </Link>
             </div>
-            
+
             {/* Contact and New Customer Buttons */}
             <div className="hidden md:flex space-x-3 items-center">
               {/* Contact Us Button */}
-              <Link 
-                href="/contact" 
+              <Link
+                href="/contact"
                 className="relative flex items-center justify-center w-12 h-12 rounded-full bg-blue-600 text-white shadow-lg hover:bg-blue-700 transition-all duration-300 hover:shadow-xl"
                 onMouseEnter={() => setContactHovered(true)}
                 onMouseLeave={() => setContactHovered(false)}
@@ -100,12 +123,12 @@ const Page: React.FC = () => {
                   <div className="absolute inset-0 rounded-full bg-blue-600 opacity-75 animate-ping"></div>
                 )}
               </Link>
-              
-              <LoginModal/>
+
+              <LoginModal />
             </div>
-            
+
             {/* Mobile Menu Button */}
-            <button 
+            <button
               className="md:hidden text-black focus:outline-none transition-transform duration-300 hover:scale-110"
               onClick={() => setMobileMenuOpen(!isMobileMenuOpen)}
             >
@@ -117,7 +140,7 @@ const Page: React.FC = () => {
           {isMobileMenuOpen && (
             <div className="md:hidden bg-white w-full py-3 px-4 shadow-lg">
               <div>
-                <div 
+                <div
                   className="flex items-center justify-between text-black py-2 font-medium hover:text-blue-600 transition-colors duration-200 cursor-pointer"
                   onClick={() => toggleDropdown('download')}
                 >
@@ -134,9 +157,9 @@ const Page: React.FC = () => {
                   </div>
                 )}
               </div>
-              
+
               <div>
-                <div 
+                <div
                   className="flex items-center justify-between text-black py-2 font-medium hover:text-blue-600 transition-colors duration-200 cursor-pointer"
                   onClick={() => toggleDropdown('properties')}
                 >
@@ -154,14 +177,14 @@ const Page: React.FC = () => {
                   </div>
                 )}
               </div>
-              
+
               <a href="addhome" className="flex items-center text-black hover:text-blue-600 py-2 font-medium transition-colors duration-200">
                 <FaPlusCircle className="mr-2" />
                 Post Your Property
               </a>
-              
+
               <div>
-                <div 
+                <div
                   className="flex items-center justify-between text-black py-2 font-medium hover:text-blue-600 transition-colors duration-200 cursor-pointer"
                   onClick={() => toggleDropdown('services')}
                 >
@@ -179,9 +202,9 @@ const Page: React.FC = () => {
                   </div>
                 )}
               </div>
-              
-              <LoginModal/>
-              
+
+              <LoginModal />
+
               <Link href="/contact" className="flex items-center justify-center bg-black text-white px-6 py-2 rounded-full hover:bg-blue-700 transition duration-300 font-medium my-2">
                 <FaHeadset className="mr-2" />
                 Contact us

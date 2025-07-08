@@ -1,31 +1,23 @@
-"use client";
+'use client'; // important!
 
-import React, { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 
-const LoadingPage = () => {
-  const router = useRouter();
+import { useEffect, useState } from "react";
+
+
+export default function HomeClientWrapper({ children }: { children: React.ReactNode }) {
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      router.push('/'); // redirect to home page after 3 seconds
-    }, 3000);
+      setIsLoading(false);
+    }, 1500); // 1.5 seconds (reduced from 3s for faster demo)
 
-    return () => clearTimeout(timer); // cleanup timer
-  }, [router]);
+    return () => clearTimeout(timer); // Clean up the timer
+  }, []);
 
-  return (
-    <div
-      className="flex items-center justify-center min-h-screen"
-      style={{ backgroundColor: "#FAFAFF" }} // 👈 added your background color here
-    >
-      <img
-        src="/preloader.gif"
-        alt="Loading..."
-        className="w-[250px] h-[250px]" // fixed tailwind syntax too
-      />
-    </div>
-  );
-};
+  if (isLoading) {
+    
+  }
 
-export default LoadingPage;
+  return <>{children}</>;
+}

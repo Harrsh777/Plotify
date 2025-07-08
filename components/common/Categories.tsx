@@ -1,6 +1,5 @@
 "use client";
 
-import { categories } from "@/config/categories";
 import React, { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import FullSearchBar from "../SearchBar";
@@ -23,7 +22,7 @@ export default function Categories() {
       <div className="w-full bg-white 
   rounded-t-[30px] md:rounded-t-[40px] rounded-b-none 
   shadow-none md:shadow-none border-t border-x border-gray-200 
-  z-10 mb-6 md:mb-10 mt-[-250px] md:mt-[-80px] 
+  z-10 mb-6 md:mb-10 mt-[-150px] md:mt-[-10px] 
   relative">
 
         {/* Centered Search Bar */}

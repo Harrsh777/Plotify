@@ -1,5 +1,4 @@
 import React from "react";
-import BrandLogo from "./BrandLogo";
 import Link from "next/link";
 
 const Homebar = () => {

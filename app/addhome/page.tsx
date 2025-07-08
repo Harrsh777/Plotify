@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Home, DollarSign, TrendingUp, MapPin } from "lucide-react";
+import { DollarSign, TrendingUp, MapPin } from "lucide-react";
 
 // Dynamically import client-side components
 const AddHomeForm = dynamic(() => import("@/components/AddHomeForm"), {
@@ -18,14 +18,14 @@ const Counter = dynamic(() => import("@/components/common/Counter"), {
 export default function AddHome() {
   const [earnings, setEarnings] = useState(0);
   const [isAnimating, setIsAnimating] = useState(false);
-  const [isMounted, setIsMounted] = useState(false);
+  const [, setIsMounted] = useState(false);
 
   useEffect(() => {
     setIsMounted(true);
-    
+
     // Initial random earnings
     setEarnings(generateRandomNumber());
-    
+
     // Animate earnings every 5 seconds
     const interval = setInterval(() => {
       setIsAnimating(true);
@@ -43,20 +43,10 @@ export default function AddHome() {
     return Math.floor(Math.random() * (5000 - 1000 + 1)) + 1000;
   };
 
-  if (!isMounted) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-brand/10 flex items-center justify-center">
-        <div className="text-center">
-          <p>Loading...</p>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-brand/10">
       <div className="container mx-auto px-4 py-12">
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
@@ -65,7 +55,7 @@ export default function AddHome() {
           {/* Left Content */}
           <div className="space-y-8">
             <div className="space-y-4">
-              <motion.h1 
+              <motion.h1
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.2, duration: 0.5 }}
@@ -73,8 +63,8 @@ export default function AddHome() {
               >
                 Sell Your Home With <br className="hidden md:block" /> Plotify
               </motion.h1>
-              
-              <motion.p 
+
+              <motion.p
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 0.4, duration: 0.5 }}
@@ -84,7 +74,7 @@ export default function AddHome() {
               </motion.p>
             </div>
 
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.6, duration: 0.5 }}
@@ -94,21 +84,21 @@ export default function AddHome() {
                 <DollarSign className="text-brand" size={24} />
                 Potential earnings
               </h2>
-              
+
               <div className="flex items-end gap-3 mb-4">
                 <div className={`transition-all duration-300 ${isAnimating ? 'scale-110 text-brand' : 'scale-100'}`}>
                   <Counter num={earnings} />
                 </div>
                 <span className="text-xl lg:text-2xl font-medium text-gray-700 pb-1">per night</span>
               </div>
-              
+
               <p className="text-sm text-gray-500">
                 Estimated based on similar properties in your area
               </p>
             </motion.div>
 
             {/* Benefits Section */}
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.8, duration: 0.5 }}
@@ -121,7 +111,7 @@ export default function AddHome() {
                 </div>
                 <p className="text-sm text-gray-600">Get featured in our premium listings</p>
               </div>
-              
+
               <div className="bg-white p-4 rounded-lg border border-gray-100 shadow-sm">
                 <div className="flex items-center gap-2 mb-2">
                   <MapPin className="text-brand" size={18} />
@@ -133,7 +123,7 @@ export default function AddHome() {
           </div>
 
           {/* Right Content - Form */}
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: 0.3, duration: 0.5 }}
@@ -151,12 +141,12 @@ export default function AddHome() {
 
       {/* Floating decoration elements */}
       <div className="hidden lg:block">
-        <motion.div 
+        <motion.div
           animate={{ y: [0, -10, 0] }}
           transition={{ duration: 4, repeat: Infinity }}
           className="absolute top-1/4 left-10 w-16 h-16 rounded-full bg-brand/10 blur-xl"
         />
-        <motion.div 
+        <motion.div
           animate={{ y: [0, 15, 0] }}
           transition={{ duration: 5, repeat: Infinity, delay: 1 }}
           className="absolute bottom-1/3 right-20 w-24 h-24 rounded-full bg-brand/5 blur-xl"
