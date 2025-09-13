@@ -9,6 +9,7 @@ const AITextAssistant: React.FC = () => {
   const [isTyping, setIsTyping] = useState(false);
   const [images, setImages] = useState<File[]>([]);
   const [isVisible, setIsVisible] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // API Key
@@ -17,8 +18,10 @@ const AITextAssistant: React.FC = () => {
   const botImage = "https://cdn-icons-png.flaticon.com/512/4712/4712105.png"; // Bot image
   const userImage = "https://cdn-icons-png.flaticon.com/512/847/847969.png"; // User image
 
-  // Scroll visibility handler
+  // Mount handler and scroll visibility handler
   useEffect(() => {
+    setIsMounted(true);
+    
     const handleScroll = () => {
       const scrollThreshold = 50; // 5cm equivalent in pixels (approx)
       const scrolled = window.scrollY > scrollThreshold;
@@ -103,6 +106,11 @@ const AITextAssistant: React.FC = () => {
   const handleAttachButtonClick = () => {
     fileInputRef.current?.click();
   };
+
+  // Don't render until mounted to prevent hydration mismatch
+  if (!isMounted) {
+    return null;
+  }
 
   return (
     <div className={`fixed bottom-8 right-8 z-50 transition-all duration-300 ease-in-out ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'}`}>

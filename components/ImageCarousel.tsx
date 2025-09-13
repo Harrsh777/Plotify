@@ -11,8 +11,23 @@ interface ImageCarouselProps {
 const ImageCarousel: React.FC<ImageCarouselProps> = ({ images }) => {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
-  // Convert images to URLs using the getImageUrl utility
-  const imageUrls = images.map((image) => getImageUrl(image));
+  // Filter out invalid images first
+  const validImages = images.filter(img => {
+    if (!img || typeof img !== 'string' || img.trim() === '') return false;
+    // Skip malformed image IDs (just numbers and underscores)
+    if (/^[\d_]+$/.test(img)) return false;
+    return true;
+  });
+
+  // Convert valid images to URLs using the getImageUrl utility
+  const imageUrls = validImages.map((image) => {
+    try {
+      return getImageUrl(image);
+    } catch (error) {
+      console.error('Error generating image URL:', error);
+      return null;
+    }
+  }).filter(url => url !== null);
 
   const handleNextImage = () => {
     setCurrentImageIndex((prevIndex) => (prevIndex + 1) % imageUrls.length);
@@ -22,7 +37,12 @@ const ImageCarousel: React.FC<ImageCarouselProps> = ({ images }) => {
     setCurrentImageIndex((prevIndex) => (prevIndex - 1 + imageUrls.length) % imageUrls.length);
   };
 
-  const currentImageUrl = imageUrls.length > 0 ? imageUrls[currentImageIndex] : '/default-image.jpg';
+  // Only render if there are valid images
+  if (imageUrls.length === 0) {
+    return null;
+  }
+
+  const currentImageUrl = imageUrls[currentImageIndex];
 
   return (
     <div className="relative">

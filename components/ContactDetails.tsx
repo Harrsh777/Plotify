@@ -54,7 +54,7 @@ const CardsContainer = styled.div`
   }
 `;
 
-const ContactCard = styled.div<{ delay: string }>`
+const ContactCard = styled.div<{ $delay: string }>`
   background: white;
   border-radius: 15px;
   padding: 30px;
@@ -63,7 +63,7 @@ const ContactCard = styled.div<{ delay: string }>`
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
   transition: all 0.3s ease;
   animation: ${fadeIn} 0.6s ease-out forwards;
-  animation-delay: ${props => props.delay};
+  animation-delay: ${props => props.$delay};
   opacity: 0;
   border: 1px solid rgba(0, 0, 0, 0.05);
   
@@ -189,7 +189,7 @@ const ContactSection: React.FC = () => {
       <SectionTitle>Get In Touch</SectionTitle>
       
       <CardsContainer>
-        <ContactCard delay={isVisible ? '0.1s' : '0s'}>
+        <ContactCard $delay={isVisible ? '0.1s' : '0s'}>
           <CardIcon className="card-icon">📞</CardIcon>
           <CardHeading>Call Us</CardHeading>
           <CardText>(+91) 80049 59778</CardText>
@@ -197,7 +197,7 @@ const ContactSection: React.FC = () => {
           <ContactButton href="tel:+918004959778">Call Now</ContactButton>
         </ContactCard>
         
-        <ContactCard delay={isVisible ? '0.2s' : '0s'}>
+        <ContactCard $delay={isVisible ? '0.2s' : '0s'}>
           <CardIcon className="card-icon">✉️</CardIcon>
           <CardHeading>Email Us</CardHeading>
           <CardText>Plotify.com</CardText>
@@ -205,7 +205,7 @@ const ContactSection: React.FC = () => {
           <ContactButton href="mailto:Plotify.com">Send Email</ContactButton>
         </ContactCard>
         
-        <ContactCard delay={isVisible ? '0.3s' : '0s'}>
+        <ContactCard $delay={isVisible ? '0.3s' : '0s'}>
           <CardIcon className="card-icon">📍</CardIcon>
           <CardHeading>Visit Us</CardHeading>
           <CardText>Jajmau, Kanpur</CardText>

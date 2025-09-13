@@ -9,6 +9,7 @@ import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { useRouter } from "next/navigation";
 import { createClientComponentClient } from "@supabase/auth-helpers-nextjs";
+import { getCurrentUser } from "@/lib/auth";
 import { useForm, Controller } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { HomeSchemaType, homeSchema } from "@/validations/homeSchema";
@@ -112,9 +113,9 @@ export default function AddHomeForm() {
   const submitProperty = async (data: HomeSchemaType) => {
     setLoading(true);
     try {
-      // Verify user
-      const { data: { user }, error: authError } = await supabase.auth.getUser();
-      if (authError || !user) throw new Error("Authentication required");
+      // Verify user using custom auth
+      const user = await getCurrentUser();
+      if (!user) throw new Error("Authentication required");
       
       // Check if email exists
       if (!user.email) {
@@ -156,17 +157,27 @@ export default function AddHomeForm() {
   
       // Show success toast
       toast.success("Thank you for choosing Plotify! Your property has been sent to our professionals. Once verified, it will be uploaded.", {
-        autoClose: 5000
+        autoClose: 3000
       });
       
       // Send confirmation email - now we're sure user.email exists
       await sendConfirmationEmail(user.email, data.title);
       
-      router.push("/");
+      // Redirect to dashboard after a short delay
+      setTimeout(() => {
+        router.push("/dashboard");
+      }, 2000);
   
     } catch (error: any) {
       console.error("Submission error:", error);
-      toast.error(error.message || "Submission failed");
+      
+      // Handle RLS policy errors specifically
+      if (error.message && error.message.includes("row-level security policy")) {
+        toast.error("Database security policy error. Please contact support or try again later.");
+        console.error("RLS Policy Error:", error);
+      } else {
+        toast.error(error.message || "Submission failed");
+      }
     } finally {
       setLoading(false);
     }

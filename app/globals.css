@@ -2,6 +2,131 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Custom animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.3s ease-out;
+}
+
+/* The Plotify Splash Screen Animations */
+@keyframes plot-appear {
+  0% { 
+    opacity: 0; 
+    stroke-dashoffset: 100; 
+  }
+  100% { 
+    opacity: 1; 
+    stroke-dashoffset: 0; 
+  }
+}
+
+@keyframes blueprint-draw {
+  0% { opacity: 0; }
+  50% { opacity: 1; }
+  100% { opacity: 1; }
+}
+
+@keyframes window-appear {
+  0%, 60% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes door-appear {
+  0%, 70% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes roof-appear {
+  0%, 80% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes house-glow {
+  0%, 60% { opacity: 0; }
+  100% { opacity: 0.3; }
+}
+
+@keyframes brand-reveal {
+  0% { 
+    opacity: 0; 
+    transform: scale(0.9); 
+  }
+  80% { 
+    opacity: 1; 
+    transform: scale(1.05); 
+  }
+  100% { 
+    opacity: 1; 
+    transform: scale(1); 
+  }
+}
+
+@keyframes line-expand {
+  0% { width: 0; }
+  100% { width: 100%; }
+}
+
+@keyframes message-fade {
+  0%, 20% { opacity: 0; }
+  30%, 70% { opacity: 1; }
+  80%, 100% { opacity: 0; }
+}
+
+@keyframes progress-bar {
+  0% { width: 0%; }
+  100% { width: 100%; }
+}
+
+.animate-plot-appear {
+  animation: plot-appear 0.5s ease-out forwards;
+}
+
+.animate-blueprint-draw {
+  animation: blueprint-draw 1s ease-out 0.5s forwards;
+}
+
+.animate-window-appear {
+  animation: window-appear 0.3s ease-out 1.2s forwards;
+}
+
+.animate-door-appear {
+  animation: door-appear 0.3s ease-out 1.4s forwards;
+}
+
+.animate-roof-appear {
+  animation: roof-appear 0.3s ease-out 1.6s forwards;
+}
+
+.animate-house-glow {
+  animation: house-glow 0.5s ease-out 1.8s forwards;
+}
+
+.animate-brand-reveal {
+  animation: brand-reveal 0.8s ease-out 2s forwards;
+}
+
+.animate-line-expand {
+  animation: line-expand 0.5s ease-out 2.5s forwards;
+}
+
+.animate-message-fade {
+  animation: message-fade 0.6s ease-in-out infinite;
+}
+
+.animate-progress-bar {
+  animation: progress-bar 3.5s linear forwards;
+}
+
 
 @layer base {
   :root {

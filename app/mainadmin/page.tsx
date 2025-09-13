@@ -13,6 +13,19 @@ type UserProfile = Database['public']['Tables']['users']['Row'];
 type Contact = Database['public']['Tables']['contacts']['Row'];
 type PendingHome = Database['public']['Tables']['pending_homes']['Row'] & {
   images?: { url: string }[];
+  sqft?: number;
+  categories?: string[];
+  email?: string;
+  price?: number;
+  description?: string;
+  approved_at?: string;
+  rejected_at?: string;
+  userDetails?: {
+    id: string;
+    name: string;
+    email: string;
+    phone?: string;
+  };
 };
 
 function PasswordProtection({ onAuthenticate }: { onAuthenticate: () => void }) {
@@ -138,23 +151,54 @@ export default function AdminPanel() {
             setHomes(homesData || []);
             break;
           case 'pending':
+            // Get all pending homes (pending, approved, rejected) with user details
             const { data: pendingHomesData } = await supabase
               .from('pending_homes')
-              .select('*')
-              .eq('status', 'pending')
-              .ilike('title', `%${searchQuery}%`);
+              .select(`
+                *,
+                users:user_id (
+                  id,
+                  name,
+                  email,
+                  phone
+                )
+              `)
+              .ilike('title', `%${searchQuery}%`)
+              .order('created_at', { ascending: false });
             
             // Fetch images for each pending home
             if (pendingHomesData) {
               const homesWithImages = await Promise.all(
                 pendingHomesData.map(async (home) => {
+                  // Try to get images from pending_home_images table first
                   const { data: imageData } = await supabase
                     .from('pending_home_images')
                     .select('url')
                     .eq('home_id', home.id);
+                  
+                  // If no images in pending_home_images, use the images array from pending_homes
+                  const images = imageData && imageData.length > 0 
+                    ? imageData 
+                    : (home.images || []).map((url: string) => ({ url }));
+                  
+                  // Convert image URLs to full Supabase URLs
+                  const processedImages = images.map((img: any) => {
+                    const url = typeof img === 'string' ? img : img.url;
+                    // If it's already a full URL, return as is, otherwise construct Supabase URL
+                    if (url.startsWith('http')) {
+                      return { url };
+                    }
+                    // Construct Supabase storage URL
+                    const { data: { publicUrl } } = supabase.storage
+                      .from('KanpurRealty')
+                      .getPublicUrl(url);
+                    return { url: publicUrl };
+                  });
+                  
                   return {
                     ...home,
-                    images: imageData || []
+                    images: processedImages,
+                    userDetails: home.users
                   };
                 })
               );
@@ -230,12 +274,57 @@ export default function AdminPanel() {
   };
 
   // Format currency for display
- const formatCurrency = (amount: number | null | undefined) => {
-  if (amount === null || amount === undefined) return '$0';
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-  }).format(amount);
+ const formatCurrency = (amount: number | string | null | undefined) => {
+  // Handle null, undefined, NaN, or invalid values
+  if (!amount || amount === 'NaN' || amount === null || amount === undefined) {
+    return 'Price not available';
+  }
+  
+  // If it's already a formatted string (like "₹25L", "₹1.5Cr"), return as is
+  if (typeof amount === 'string') {
+    // Check if it contains currency symbols or Indian real estate patterns
+    if (amount.includes('₹') || amount.includes('L') || amount.includes('Cr') || amount.includes('Lakh') || amount.includes('Crore')) {
+      return amount;
+    }
+    
+    // Try to parse as number
+    const numericAmount = parseFloat(amount);
+    if (!isNaN(numericAmount) && numericAmount > 0) {
+      // Convert to Indian currency format
+      if (numericAmount >= 10000000) {
+        // Convert to Crores
+        const crores = numericAmount / 10000000;
+        return `₹${crores.toFixed(1)}Cr`;
+      } else if (numericAmount >= 100000) {
+        // Convert to Lakhs
+        const lakhs = numericAmount / 100000;
+        return `₹${lakhs.toFixed(1)}L`;
+      } else {
+        // For smaller amounts, show in thousands
+        const thousands = numericAmount / 1000;
+        return `₹${thousands.toFixed(0)}K`;
+      }
+    }
+  }
+  
+  // If it's a number
+  if (typeof amount === 'number' && amount > 0) {
+    if (amount >= 10000000) {
+      // Convert to Crores
+      const crores = amount / 10000000;
+      return `₹${crores.toFixed(1)}Cr`;
+    } else if (amount >= 100000) {
+      // Convert to Lakhs
+      const lakhs = amount / 100000;
+      return `₹${lakhs.toFixed(1)}L`;
+    } else {
+      // For smaller amounts, show in thousands
+      const thousands = amount / 1000;
+      return `₹${thousands.toFixed(0)}K`;
+    }
+  }
+  
+  return 'Price not available';
 };
 
   // Get status badge styling
@@ -319,178 +408,159 @@ export default function AdminPanel() {
     );
   };
 
-  // Approve a pending home
-  const handleApproveHome = async (homeId: number) => {
-  toast.info(
-    <div className="p-4">
-      <h3 className="font-medium text-gray-900 dark:text-white mb-2">Confirm Approval</h3>
-      <p className="text-sm text-gray-600 dark:text-gray-300">Are you sure you want to approve this property? It will be published to the site.</p>
-      <div className="flex justify-end gap-3 mt-4">
-        <button
-          onClick={() => toast.dismiss()}
-          className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
-        >
-          Cancel
-        </button>
-        <button
-          onClick={async () => {
-            toast.dismiss();
-            try {
-              setLoading(true);
-              
-              // 1. Get the pending home with all necessary fields
-              const { data: pendingHome, error: fetchError } = await supabase
-                .from('pending_homes')
-                .select('*')
-                .eq('id', homeId)
-                .single();
-
-              if (fetchError) throw fetchError;
-              if (!pendingHome) throw new Error('Pending home not found');
-
-              // 2. Prepare the home data for insertion, excluding any fields that shouldn't be copied
-              const { id: pendingId, status: pendingStatus, ...homeData } = pendingHome;
-
-              // 3. Insert into homes table
-              const { data: insertedHome, error: insertError } = await supabase
-                .from('homes')
-                .insert({
-                  ...homeData,
-                  approved_at: new Date().toISOString()
-                })
-                .select()
-                .single();
-
-              if (insertError) throw insertError;
-
-              // 4. Copy images if they exist
-              if (insertedHome.id) {
-                // Get images from pending_home_images
-                const { data: existingImages, error: imagesError } = await supabase
-                  .from('pending_home_images')
-                  .select('url')
-                  .eq('home_id', homeId);
-
-                if (imagesError) throw imagesError;
-
-                if (existingImages && existingImages.length > 0) {
-                  // Insert into home_images
-                  const { error: insertImagesError } = await supabase
-                    .from('home_images')
-                    .insert(
-                      existingImages.map(image => ({
-                        home_id: insertedHome.id,
-                        url: image.url
-                      }))
-                    );
-
-                  if (insertImagesError) throw insertImagesError;
-
-                  // Delete from pending_home_images
-                  const { error: deleteImagesError } = await supabase
-                    .from('pending_home_images')
-                    .delete()
-                    .eq('home_id', homeId);
-
-                  if (deleteImagesError) throw deleteImagesError;
-                }
-              }
-
-              // 5. Update status in pending table
-              const { error: updateError } = await supabase
-                .from('pending_homes')
-                .update({ 
-                  status: 'approved',
-                  approved_at: new Date().toISOString()
-                })
-                .eq('id', homeId);
-
-              if (updateError) throw updateError;
-
-              // 6. Refresh data
-              const [{ data: homesData }, { data: pendingHomesData }] = await Promise.all([
-                supabase.from('homes').select('*'),
-                supabase.from('pending_homes').select('*').eq('status', 'pending')
-              ]);
-
-              setHomes(homesData || []);
-              setPendingHomes(pendingHomesData || []);
-              
-              toast.success("Property approved and published!");
-            } catch (error) {
-              console.error('Error approving home:', error);
-              toast.error(`Failed to approve property: ${error instanceof Error ? error.message : 'Unknown error'}`);
-            } finally {
-              setLoading(false);
-            }
-          }}
-          className="px-4 py-2 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700 transition-colors"
-        >
-          Approve
-        </button>
-      </div>
-    </div>,
-    {
-      autoClose: false,
-      closeButton: false,
-    }
-  );
-};
-
-  // Reject a pending home
-  const handleRejectHome = async (homeId: number) => {
+  // Approve a pending home using the database function
+  const handleApproveHome = async (homeId: number, homeTitle: string) => {
     toast.info(
-      <div className="p-4">
-        <h3 className="font-medium text-gray-900 dark:text-white mb-2">Confirm Rejection</h3>
-        <p className="text-sm text-gray-600 dark:text-gray-300">Are you sure you want to reject this property? The submitter will be notified.</p>
-        <div className="flex justify-end gap-3 mt-4">
-          <button
-            onClick={() => toast.dismiss()}
-            className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={async () => {
-              toast.dismiss();
-              try {
-                setLoading(true);
-                
-                const { error } = await supabase
-                  .from('pending_homes')
-                  .update({ 
-                    status: 'rejected',
-                    rejected_at: new Date().toISOString()
-                  })
-                  .eq('id', homeId);
+      <div className="p-6 max-w-md">
+        <div className="flex items-center mb-4">
+          <div className="flex-shrink-0 w-10 h-10 mx-auto flex items-center justify-center rounded-full bg-green-100 dark:bg-green-900">
+            <Check className="w-6 h-6 text-green-600 dark:text-green-400" />
+          </div>
+        </div>
+        <div className="text-center">
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+            Confirm Property Approval
+          </h3>
+          <p className="text-sm text-gray-600 dark:text-gray-300 mb-4">
+            Are you absolutely sure you want to approve this property?
+          </p>
+          <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-3 mb-4">
+            <p className="text-sm font-medium text-gray-900 dark:text-white">
+              "{homeTitle}"
+            </p>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+              This action will publish the property to the public site and cannot be undone.
+            </p>
+          </div>
+          <div className="flex gap-3 justify-center">
+            <button
+              onClick={() => toast.dismiss()}
+              className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={async () => {
+                toast.dismiss();
+                try {
+                  setLoading(true);
+                  
+                  // Use the database function to approve the home
+                  const { data: result, error } = await supabase
+                    .rpc('approve_pending_home', { pending_home_id: homeId });
 
-                if (error) throw error;
+                  if (error) throw error;
 
-                // Refresh pending homes
-                const { data: pendingHomesData } = await supabase
-                  .from('pending_homes')
-                  .select('*')
-                  .eq('status', 'pending');
+                  if (!result.success) {
+                    throw new Error(result.error || 'Approval failed');
+                  }
 
-                setPendingHomes(pendingHomesData || []);
-                
-                toast.success("Property rejected successfully");
-              } catch (error) {
-                console.error('Error rejecting home:', error);
-                toast.error("Failed to reject property");
-              } finally {
-                setLoading(false);
-              }
-            }}
-            className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors"
-          >
-            Reject
-          </button>
+                  // Refresh data
+                  const [{ data: homesData }, { data: pendingHomesData }] = await Promise.all([
+                    supabase.from('homes').select('*'),
+                    supabase.from('pending_homes').select('*').order('created_at', { ascending: false })
+                  ]);
+
+                  setHomes(homesData || []);
+                  setPendingHomes(pendingHomesData || []);
+                  
+                  toast.success("Property approved and published successfully!");
+                } catch (error) {
+                  console.error('Error approving home:', error);
+                  toast.error(`Failed to approve property: ${error instanceof Error ? error.message : 'Unknown error'}`);
+                } finally {
+                  setLoading(false);
+                }
+              }}
+              className="px-6 py-2 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700 transition-colors shadow-sm"
+            >
+              Yes, Approve
+            </button>
+          </div>
         </div>
       </div>,
       {
         autoClose: false,
         closeButton: false,
+        className: "toast-confirmation",
+      }
+    );
+  };
+
+  // Reject a pending home
+  const handleRejectHome = async (homeId: number, homeTitle: string) => {
+    toast.info(
+      <div className="p-6 max-w-md">
+        <div className="flex items-center mb-4">
+          <div className="flex-shrink-0 w-10 h-10 mx-auto flex items-center justify-center rounded-full bg-red-100 dark:bg-red-900">
+            <X className="w-6 h-6 text-red-600 dark:text-red-400" />
+          </div>
+        </div>
+        <div className="text-center">
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+            Confirm Property Rejection
+          </h3>
+          <p className="text-sm text-gray-600 dark:text-gray-300 mb-4">
+            Are you absolutely sure you want to reject this property?
+          </p>
+          <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-3 mb-4">
+            <p className="text-sm font-medium text-gray-900 dark:text-white">
+              "{homeTitle}"
+            </p>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+              This action will mark the property as rejected and notify the submitter.
+            </p>
+          </div>
+          <div className="flex gap-3 justify-center">
+            <button
+              onClick={() => toast.dismiss()}
+              className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={async () => {
+                toast.dismiss();
+                try {
+                  setLoading(true);
+                  
+                  const { error } = await supabase
+                    .from('pending_homes')
+                    .update({ 
+                      status: 'rejected',
+                      rejected_at: new Date().toISOString()
+                    })
+                    .eq('id', homeId);
+
+                  if (error) throw error;
+
+                  // Refresh pending homes
+                  const { data: pendingHomesData } = await supabase
+                    .from('pending_homes')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+
+                  setPendingHomes(pendingHomesData || []);
+                  
+                  toast.success("Property rejected successfully");
+                } catch (error) {
+                  console.error('Error rejecting home:', error);
+                  toast.error("Failed to reject property");
+                } finally {
+                  setLoading(false);
+                }
+              }}
+              className="px-6 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors shadow-sm"
+            >
+              Yes, Reject
+            </button>
+          </div>
+        </div>
+      </div>,
+      {
+        autoClose: false,
+        closeButton: false,
+        className: "toast-confirmation",
       }
     );
   };
@@ -657,16 +727,16 @@ export default function AdminPanel() {
         </div>
       )}
 
-      <div className="container mx-auto px-4 py-8">
+      <div className="container mx-auto px-2 sm:px-4 py-4 sm:py-6 lg:py-8">
         {/* Header */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 sm:mb-8 gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Admin Dashboard</h1>
-            <p className="text-gray-600 dark:text-gray-400 mt-2">
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">Admin Dashboard</h1>
+            <p className="text-gray-600 dark:text-gray-400 mt-2 text-sm sm:text-base">
               Manage your platform's content and users
             </p>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-4">
             <button
               onClick={() => setDarkMode(!darkMode)}
               className="p-2 rounded-full bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors"
@@ -789,13 +859,14 @@ export default function AdminPanel() {
 
         {/* Tabs */}
         <div className="border-b border-gray-200 dark:border-gray-700 mb-6">
-          <nav className="-mb-px flex space-x-8 overflow-x-auto pb-1">
+          <nav className="-mb-px flex space-x-4 sm:space-x-8 overflow-x-auto pb-1">
             <button
               onClick={() => setActiveTab('homes')}
-              className={`py-4 px-1 border-b-2 font-medium text-sm flex items-center whitespace-nowrap ${activeTab === 'homes' ? 'border-blue-500 text-blue-600 dark:text-blue-400 dark:border-blue-400' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 dark:text-gray-400 dark:hover:text-gray-300'}`}
+              className={`py-3 sm:py-4 px-1 border-b-2 font-medium text-xs sm:text-sm flex items-center whitespace-nowrap ${activeTab === 'homes' ? 'border-blue-500 text-blue-600 dark:text-blue-400 dark:border-blue-400' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 dark:text-gray-400 dark:hover:text-gray-300'}`}
             >
-              <Home className="mr-2 h-4 w-4" />
-              Published Homes
+              <Home className="mr-1 sm:mr-2 h-3 w-3 sm:h-4 sm:w-4" />
+              <span className="hidden sm:inline">Published Homes</span>
+              <span className="sm:hidden">Homes</span>
             </button>
             <button
               onClick={() => setActiveTab('pending')}
@@ -929,7 +1000,7 @@ export default function AdminPanel() {
                             </div>
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-white">
-                            {formatCurrency(home.price || 0)}
+                            {formatCurrency(home.price)}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
                             {formatDate(home.created_at)}
@@ -1146,10 +1217,16 @@ export default function AdminPanel() {
                   <thead className="bg-gray-50 dark:bg-gray-700">
                     <tr>
                       <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                        Title
+                        Property Details
                       </th>
                       <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                        Submitted By
+                        Status
+                      </th>
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                        Price & Area
+                      </th>
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                        Submitter Details
                       </th>
                       <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                         Images
@@ -1166,14 +1243,72 @@ export default function AdminPanel() {
                     {pendingHomes.length > 0 ? (
                       pendingHomes.map((home) => (
                         <tr key={home.id} className="hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
-                          <td className="px-6 py-4 whitespace-nowrap">
+                          <td className="px-6 py-4">
                             <div className="text-sm font-medium text-gray-900 dark:text-white">{home.title}</div>
                             <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">
                               {home.city}, {home.state}, {home.country}
                             </div>
+                            {home.description && (
+                              <div className="text-xs text-gray-400 dark:text-gray-500 mt-1 line-clamp-2">
+                                {home.description}
+                              </div>
+                            )}
+                            {home.categories && home.categories.length > 0 && (
+                              <div className="flex flex-wrap gap-1 mt-2">
+                                {home.categories.slice(0, 3).map((category, index) => (
+                                  <span key={index} className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                                    {category}
+                                  </span>
+                                ))}
+                                {home.categories.length > 3 && (
+                                  <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200">
+                                    +{home.categories.length - 3}
+                                  </span>
+                                )}
+                              </div>
+                            )}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
-                            <div className="text-sm text-gray-900 dark:text-white">{home.email}</div>
+                            {getStatusBadge(home.status || 'pending')}
+                            {home.approved_at && (
+                              <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                Approved: {formatDate(home.approved_at)}
+                              </div>
+                            )}
+                            {home.rejected_at && (
+                              <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                Rejected: {formatDate(home.rejected_at)}
+                              </div>
+                            )}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div className="text-sm font-medium text-gray-900 dark:text-white">
+                              {formatCurrency(home.price)}
+                            </div>
+                            <div className="text-sm text-gray-500 dark:text-gray-400">
+                              {home.sqft ? `${home.sqft.toLocaleString()} sq ft` : 'Area not specified'}
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            {home.userDetails ? (
+                              <div className="space-y-1">
+                                <div className="text-sm font-medium text-gray-900 dark:text-white">
+                                  {home.userDetails.name || 'No name'}
+                                </div>
+                                <div className="text-xs text-gray-500 dark:text-gray-400">
+                                  {home.userDetails.email}
+                                </div>
+                                {home.userDetails.phone && (
+                                  <div className="text-xs text-gray-500 dark:text-gray-400">
+                                    {home.userDetails.phone}
+                                  </div>
+                                )}
+                              </div>
+                            ) : (
+                              <div className="text-sm text-gray-500 dark:text-gray-400">
+                                User details not available
+                              </div>
+                            )}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
                             <div className="flex items-center gap-3">
@@ -1185,61 +1320,72 @@ export default function AdminPanel() {
                                 {home.images?.length || 0} images
                               </button>
                               {home.images && home.images.length > 0 ? (
-  <div className="flex gap-1">
-    {home.images.slice(0, 3).map((image, index) => (
-      <div key={index} className="relative h-8 w-8 rounded-md overflow-hidden border border-gray-200 dark:border-gray-700">
-        <Image
-          src={image.url}
-          alt={`Preview ${index + 1}`}
-          fill
-          className="object-cover"
-          unoptimized
-          onError={(e) => {
-            const target = e.target as HTMLImageElement;
-            target.onerror = null;
-            target.src = '/placeholder-image.jpg'; // Add a fallback image
-          }}
-        />
-      </div>
-    ))}
-    {home.images.length > 3 && (
-      <div className="flex items-center justify-center h-8 w-8 rounded-md bg-gray-100 dark:bg-gray-700 text-xs text-gray-500 dark:text-gray-400">
-        +{home.images.length - 3}
-      </div>
-    )}
-  </div>
-) : (
-  <div className="text-sm text-gray-400 dark:text-gray-500">No images</div>
-)}
+                                <div className="flex gap-1">
+                                  {home.images.slice(0, 3).map((image, index) => {
+                                    const imageUrl = typeof image === 'string' ? image : image.url;
+                                    return (
+                                      <div key={index} className="relative h-8 w-8 rounded-md overflow-hidden border border-gray-200 dark:border-gray-700">
+                                        <Image
+                                          src={imageUrl}
+                                          alt={`Preview ${index + 1}`}
+                                          fill
+                                          className="object-cover"
+                                          unoptimized
+                                          onError={(e) => {
+                                            const target = e.target as HTMLImageElement;
+                                            target.onerror = null;
+                                            target.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzIiIGhlaWdodD0iMzIiIHZpZXdCb3g9IjAgMCAzMiAzMiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0xNiAxMkMxOC4yMDkxIDEyIDIwIDEzLjc5MDkgMjAgMTZDMjAgMTguMjA5MSAxOC4yMDkxIDIwIDE2IDIwQzEzLjc5MDkgMjAgMTIgMTguMjA5MSAxMiAxNkMxMiAxMy43OTA5IDEzLjc5MDkgMTIgMTYgMTJaIiBmaWxsPSIjOUNBM0FGIi8+CjxwYXRoIGQ9Ik04IDI0QzggMjIuODk1NCA4Ljg5NTQzIDIyIDEwIDIySDIyQzIzLjEwNDYgMjIgMjQgMjIuODk1NCAyNCAyNFYyNkgyNFYyNEMyNCAyMS43OTA5IDIyLjIwOTEgMjAgMjAgMjBIMTJDMTAuODk1NCAyMCAxMCAyMC44OTU0IDEwIDIyVjI0SDhWMTJaIiBmaWxsPSIjOUNBM0FGIi8+Cjwvc3ZnPgo=';
+                                          }}
+                                        />
+                                      </div>
+                                    );
+                                  })}
+                                  {home.images.length > 3 && (
+                                    <div className="flex items-center justify-center h-8 w-8 rounded-md bg-gray-100 dark:bg-gray-700 text-xs text-gray-500 dark:text-gray-400">
+                                      +{home.images.length - 3}
+                                    </div>
+                                  )}
+                                </div>
+                              ) : (
+                                <div className="text-sm text-gray-400 dark:text-gray-500">No images</div>
+                              )}
                             </div>
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
                             {formatDate(home.created_at)}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                            <button
-                              onClick={() => handleApproveHome(home.id)}
-                              className="inline-flex items-center px-2.5 py-1.5 border border-transparent text-xs font-medium rounded shadow-sm text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
-                            >
-                              <Check className="mr-1 h-3 w-3" />
-                              Approve
-                            </button>
-                            <button
-                              onClick={() => handleRejectHome(home.id)}
-                              className="inline-flex items-center px-2.5 py-1.5 border border-transparent text-xs font-medium rounded shadow-sm text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
-                            >
-                              <X className="mr-1 h-3 w-3" />
-                              Reject
-                            </button>
+                            {String(home.status) === 'pending' ? (
+                              <>
+                                <button
+                                  onClick={() => handleApproveHome(home.id, home.title || 'Untitled Property')}
+                                  className="inline-flex items-center px-2.5 py-1.5 border border-transparent text-xs font-medium rounded shadow-sm text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
+                                >
+                                  <Check className="mr-1 h-3 w-3" />
+                                  Approve
+                                </button>
+                                <button
+                                  onClick={() => handleRejectHome(home.id, home.title || 'Untitled Property')}
+                                  className="inline-flex items-center px-2.5 py-1.5 border border-transparent text-xs font-medium rounded shadow-sm text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
+                                >
+                                  <X className="mr-1 h-3 w-3" />
+                                  Reject
+                                </button>
+                              </>
+                            ) : (
+                              <span className="text-xs text-gray-500 dark:text-gray-400">
+                                {String(home.status) === 'approved' ? 'Already approved' : 'Already rejected'}
+                              </span>
+                            )}
                           </td>
                         </tr>
                       ))
                     ) : (
                       <tr>
-                        <td colSpan={5} className="px-6 py-8 text-center">
+                        <td colSpan={7} className="px-6 py-8 text-center">
                           <div className="flex flex-col items-center justify-center text-gray-400 dark:text-gray-500">
                             <Home className="h-12 w-12 mb-3 opacity-50" />
-                            <p className="text-sm">No pending homes for approval</p>
+                            <p className="text-sm">No properties found</p>
                             <p className="text-xs mt-1">Properties submitted by users will appear here</p>
                           </div>
                         </td>

@@ -2,9 +2,7 @@
 
 import ContactUs from "./ContactButton";
 
- // Make sure the path is correct
-
-const ClientPageRoot = () => {
+const ContactPage = () => {
   return (
     <div>
       <ContactUs />
@@ -12,4 +10,4 @@ const ClientPageRoot = () => {
   );
 };
 
-export default ClientPageRoot;
+export default ContactPage;

@@ -34,14 +34,15 @@ export default function HomeCardList({ homes }: { homes: any[] | null }) {
   };
 
   return (
-    <div className="pb-8">
+    <div className="pb-12 mt-4 sm:mt-6 md:mt-8 lg:mt-10 xl:mt-12">
       {/* General Homes Section */}
       {homes && homes.length > 0 ? (
         <motion.div
           variants={container}
           initial="hidden"
           animate="show"
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-[1.5cm] px-4 md:px-8"
+          className="grid grid-cols-2 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-[1.5cm] px-2 sm:px-4 md:px-6 lg:px-12 xl:px-16 mx-auto"
+          style={{ maxWidth: '1400px' }}
         >
           {homes.slice(0, visibleHomes).map((item) => (
             <motion.div key={item.id} variants={item}>
@@ -55,10 +56,7 @@ export default function HomeCardList({ homes }: { homes: any[] | null }) {
           animate={{ opacity: 1 }}
           className="text-center py-12"
         >
-          <div className="bg-gradient-to-r from-brand to-blue-500 bg-clip-text text-transparent inline-block">
-            <h1 className="text-3xl font-bold">No Properties Found</h1>
-            <p className="mt-2 text-gray-500">Try adjusting your search criteria</p>
-          </div>
+         
         </motion.div>
       )}
 

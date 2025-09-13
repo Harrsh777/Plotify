@@ -3,153 +3,191 @@
 import dynamic from 'next/dynamic';
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { DollarSign, TrendingUp, MapPin } from "lucide-react";
+import { getCurrentUser } from "@/lib/auth";
+import AuthModal from "@/components/auth/LoginModal";
 
 // Dynamically import client-side components
 const AddHomeForm = dynamic(() => import("@/components/AddHomeForm"), {
   ssr: false,
-  loading: () => <div className="p-4 text-center">Loading form...</div>
-});
-
-const Counter = dynamic(() => import("@/components/common/Counter"), {
-  ssr: false
+  loading: () => (
+    <div className="flex items-center justify-center p-8">
+      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+    </div>
+  )
 });
 
 export default function AddHome() {
-  const [earnings, setEarnings] = useState(0);
-  const [isAnimating, setIsAnimating] = useState(false);
   const [, setIsMounted] = useState(false);
+  const [user, setUser] = useState<any>(null);
+  const [showAuthModal, setShowAuthModal] = useState(false);
 
   useEffect(() => {
     setIsMounted(true);
 
-    // Initial random earnings
-    setEarnings(generateRandomNumber());
-
-    // Animate earnings every 5 seconds
-    const interval = setInterval(() => {
-      setIsAnimating(true);
-      setTimeout(() => {
-        setEarnings(generateRandomNumber());
-        setIsAnimating(false);
-      }, 500);
-    }, 5000);
-
-    return () => clearInterval(interval);
+    // Check authentication
+    const checkAuth = async () => {
+      try {
+        const currentUser = await getCurrentUser();
+        if (!currentUser) {
+          setShowAuthModal(true);
+        } else {
+          setUser(currentUser);
+        }
+      } catch (error) {
+        setShowAuthModal(true);
+      }
+    };
+    checkAuth();
   }, []);
 
-  // Client-side only function
-  const generateRandomNumber = () => {
-    return Math.floor(Math.random() * (5000 - 1000 + 1)) + 1000;
-  };
+  // Show sign-up modal directly if not authenticated
+  if (showAuthModal && !user) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 flex items-center justify-center p-4">
+        <div className="w-full max-w-md">
+          <AuthModal initialTab="register" />
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-brand/10">
-      <div className="container mx-auto px-4 py-12">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center"
-        >
-          {/* Left Content */}
-          <div className="space-y-8">
-            <div className="space-y-4">
-              <motion.h1
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.2, duration: 0.5 }}
-                className="text-brand font-bold text-4xl md:text-5xl lg:text-5xl leading-tight"
-              >
-                Sell Your Home With <br className="hidden md:block" /> Plotify
-              </motion.h1>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100">
+      {/* Header Section */}
+      <div className="relative overflow-hidden">
+        {/* Background Elements */}
+        <div className="absolute inset-0 bg-gradient-to-r from-blue-600/10 via-purple-600/10 to-indigo-600/10"></div>
+        <div className="absolute top-0 left-0 w-full h-full">
+          <div className="absolute top-20 left-10 w-32 h-32 bg-blue-400/20 rounded-full blur-3xl"></div>
+          <div className="absolute top-40 right-20 w-24 h-24 bg-purple-400/20 rounded-full blur-2xl"></div>
+          <div className="absolute bottom-20 left-1/3 w-40 h-40 bg-indigo-400/20 rounded-full blur-3xl"></div>
+        </div>
 
+        <div className="relative z-10 container mx-auto px-4 py-16">
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8 }}
+            className="text-center max-w-4xl mx-auto"
+          >
+            <motion.h1
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.2, duration: 0.8 }}
+              className="text-5xl md:text-6xl lg:text-7xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 bg-clip-text text-transparent mb-6"
+            >
+              List Your Property
+            </motion.h1>
+            
+            <motion.p
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.4, duration: 0.8 }}
+              className="text-xl md:text-2xl text-gray-600 mb-8 max-w-2xl mx-auto leading-relaxed"
+            >
+              Join thousands of property owners who trust Plotify to showcase their homes to the right buyers
+            </motion.p>
+
+            {/* Stats Cards */}
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.6, duration: 0.8 }}
+              className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12"
+            >
+              <div className="bg-white/80 backdrop-blur-sm rounded-2xl p-6 shadow-lg border border-white/20">
+                <div className="text-3xl font-bold text-blue-600 mb-2">10K+</div>
+                <div className="text-gray-600">Properties Listed</div>
+              </div>
+              <div className="bg-white/80 backdrop-blur-sm rounded-2xl p-6 shadow-lg border border-white/20">
+                <div className="text-3xl font-bold text-purple-600 mb-2">98%</div>
+                <div className="text-gray-600">Success Rate</div>
+              </div>
+              <div className="bg-white/80 backdrop-blur-sm rounded-2xl p-6 shadow-lg border border-white/20">
+                <div className="text-3xl font-bold text-indigo-600 mb-2">24/7</div>
+                <div className="text-gray-600">Support</div>
+              </div>
+            </motion.div>
+          </motion.div>
+        </div>
+      </div>
+
+      {/* Form Section */}
+      <div className="container mx-auto px-4 pb-16">
+        <motion.div
+          initial={{ opacity: 0, y: 50 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.8, duration: 0.8 }}
+          className="max-w-4xl mx-auto"
+        >
+          <div className="bg-white/90 backdrop-blur-sm rounded-3xl shadow-2xl border border-white/20 overflow-hidden">
+            {/* Form Header */}
+            <div className="bg-gradient-to-r from-blue-600 to-purple-600 p-8 text-center">
+              <motion.h2
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 1, duration: 0.6 }}
+                className="text-3xl font-bold text-white mb-2"
+              >
+                Property Details
+              </motion.h2>
               <motion.p
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={{ delay: 0.4, duration: 0.5 }}
-                className="text-gray-600 text-lg md:text-xl max-w-lg"
+                transition={{ delay: 1.2, duration: 0.6 }}
+                className="text-blue-100 text-lg"
               >
-                Join thousands of hosts earning extra income by sharing their space.
+                Fill out the form below to get started
               </motion.p>
             </div>
 
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.6, duration: 0.5 }}
-              className="bg-white p-6 rounded-xl shadow-lg border border-gray-100"
-            >
-              <h2 className="text-2xl font-semibold mb-4 flex items-center gap-2">
-                <DollarSign className="text-brand" size={24} />
-                Potential earnings
-              </h2>
-
-              <div className="flex items-end gap-3 mb-4">
-                <div className={`transition-all duration-300 ${isAnimating ? 'scale-110 text-brand' : 'scale-100'}`}>
-                  <Counter num={earnings} />
-                </div>
-                <span className="text-xl lg:text-2xl font-medium text-gray-700 pb-1">per night</span>
-              </div>
-
-              <p className="text-sm text-gray-500">
-                Estimated based on similar properties in your area
-              </p>
-            </motion.div>
-
-            {/* Benefits Section */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.8, duration: 0.5 }}
-              className="grid grid-cols-2 gap-4"
-            >
-              <div className="bg-white p-4 rounded-lg border border-gray-100 shadow-sm">
-                <div className="flex items-center gap-2 mb-2">
-                  <TrendingUp className="text-brand" size={18} />
-                  <h3 className="font-medium">Higher visibility</h3>
-                </div>
-                <p className="text-sm text-gray-600">Get featured in our premium listings</p>
-              </div>
-
-              <div className="bg-white p-4 rounded-lg border border-gray-100 shadow-sm">
-                <div className="flex items-center gap-2 mb-2">
-                  <MapPin className="text-brand" size={18} />
-                  <h3 className="font-medium">Local support</h3>
-                </div>
-                <p className="text-sm text-gray-600">Dedicated Kanpur-based team</p>
-              </div>
-            </motion.div>
-          </div>
-
-          {/* Right Content - Form */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.3, duration: 0.5 }}
-            className="bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-100"
-          >
-            <div className="p-1 bg-gradient-to-r from-brand to-brand/80"></div>
-            <div className="p-6 md:p-8">
-              <h2 className="text-2xl font-bold text-gray-800 mb-2">List your property</h2>
-              <p className="text-gray-600 mb-6">Complete the form to get started</p>
+            {/* Form Content */}
+            <div className="p-8">
               <AddHomeForm />
             </div>
-          </motion.div>
+          </div>
         </motion.div>
       </div>
 
-      {/* Floating decoration elements */}
-      <div className="hidden lg:block">
+      {/* Floating Elements */}
+      <div className="fixed inset-0 pointer-events-none overflow-hidden">
         <motion.div
-          animate={{ y: [0, -10, 0] }}
-          transition={{ duration: 4, repeat: Infinity }}
-          className="absolute top-1/4 left-10 w-16 h-16 rounded-full bg-brand/10 blur-xl"
+          animate={{ 
+            y: [0, -20, 0],
+            rotate: [0, 5, 0]
+          }}
+          transition={{ 
+            duration: 6, 
+            repeat: Infinity, 
+            ease: "easeInOut" 
+          }}
+          className="absolute top-20 left-10 w-16 h-16 bg-blue-400/30 rounded-full blur-xl"
         />
         <motion.div
-          animate={{ y: [0, 15, 0] }}
-          transition={{ duration: 5, repeat: Infinity, delay: 1 }}
-          className="absolute bottom-1/3 right-20 w-24 h-24 rounded-full bg-brand/5 blur-xl"
+          animate={{ 
+            y: [0, 15, 0],
+            rotate: [0, -5, 0]
+          }}
+          transition={{ 
+            duration: 8, 
+            repeat: Infinity, 
+            ease: "easeInOut",
+            delay: 2
+          }}
+          className="absolute top-40 right-20 w-20 h-20 bg-purple-400/30 rounded-full blur-xl"
+        />
+        <motion.div
+          animate={{ 
+            y: [0, -10, 0],
+            x: [0, 10, 0]
+          }}
+          transition={{ 
+            duration: 7, 
+            repeat: Infinity, 
+            ease: "easeInOut",
+            delay: 4
+          }}
+          className="absolute bottom-32 left-1/4 w-12 h-12 bg-indigo-400/30 rounded-full blur-xl"
         />
       </div>
     </div>

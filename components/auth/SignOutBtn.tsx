@@ -1,53 +1,52 @@
 "use client";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import { createClientComponentClient } from "@supabase/auth-helpers-nextjs";
-import { useRouter } from "next/navigation";
-import { useToast } from "@/components/ui/use-toast";
+
+import React, { useState, useEffect } from 'react';
+import { Button } from '../ui/button';
+import { logoutUser, getCurrentUser } from '@/lib/auth';
+import { useRouter } from 'next/navigation';
+import { toast } from 'react-toastify';
 
 export default function SignOutBtn() {
-  const supabase = createClientComponentClient();
-  const { toast } = useToast();
   const router = useRouter();
+  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
 
-  const logout = async () => {
-    await supabase.auth.signOut();
-    toast({
-      title: "Logged out!",
-      description: "Logged out successfully!",
-      className: "bg-green-400",
-    });
-    router.refresh();
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const user = await getCurrentUser();
+        setCurrentUser(user);
+      } catch (error) {
+        console.error('Error fetching user:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchUser();
+  }, []);
+
+  const handleSignOut = async () => {
+    try {
+      await logoutUser();
+      toast.success("Signed out successfully!", { theme: "colored" });
+      router.refresh();
+    } catch (error) {
+      toast.error("Error signing out", { theme: "colored" });
+    }
   };
+
+  if (loading || !currentUser) {
+    return null;
+  }
+
   return (
-    <AlertDialog>
-      <AlertDialogTrigger asChild>
-        <li className="hover:bg-gray-200 rounded-md p-2 cursor-pointer">
-          Logout
-        </li>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-          <AlertDialogDescription>
-            This will delete your auth session and you have to login again to
-            access private routes.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={logout}>Continue</AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <Button 
+      onClick={handleSignOut}
+      variant="outline"
+      className="px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-50 transition-colors"
+    >
+      Sign Out
+    </Button>
   );
 }

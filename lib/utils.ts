@@ -18,6 +18,22 @@ export function bytesToMB(bytes: number): number {
 }
 
 export function getImageUrl(image: string): string {
+  // Validate image parameter
+  if (!image || typeof image !== 'string' || image.trim() === '') {
+    throw new Error('Invalid image parameter');
+  }
+  
+  // Check if environment variables are set
+  if (!Env.SUPABASE_URL || !Env.KanpurRealty_BUCKET) {
+    console.error('Missing Supabase environment variables. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_KanpurRealty_BUCKET');
+    // For now, return the image as-is if it's already a URL
+    if (image.startsWith('http://') || image.startsWith('https://') || image.startsWith('/')) {
+      return image;
+    }
+    // Otherwise, throw an error
+    throw new Error('Supabase environment variables not configured');
+  }
+  
   return `${Env.SUPABASE_URL}/storage/v1/object/public/${Env.KanpurRealty_BUCKET}/${image}`;
 }
 

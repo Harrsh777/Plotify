@@ -7,7 +7,7 @@ import {
 } from "@/components/ui/popover";
 import { MenuIcon } from "lucide-react";
 import SignupModal from "../auth/SignupModal";
-import LoginModal from "../auth/LoginModal";
+import AuthModal from "../auth/LoginModal";
 import SignOutBtn from "../auth/SignOutBtn";
 import "react-toastify/dist/ReactToastify.css";
 import Link from "next/link";
@@ -37,7 +37,7 @@ export default function NavMenu() {
               </>
             ) : (
               <>
-                <LoginModal />
+                <AuthModal />
                 <SignupModal />
               </>
             )}
