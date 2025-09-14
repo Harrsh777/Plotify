@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, JSX } from "react";
 import { motion, PanInfo, useMotionValue, useTransform } from "framer-motion";
 import { FiHome, FiMapPin, FiDollarSign, FiStar, FiHeart } from "react-icons/fi";
 

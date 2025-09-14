@@ -355,7 +355,7 @@ export default function AboutUs() {
 }
 
 // Component for Value Cards
-function ValueCard({ title, description, icon }: { title: string; description: string; icon: JSX.Element }) {
+function ValueCard({ title, description, icon }: { title: string; description: string; icon: React.JSX.Element }) {
   return (
     <div className="bg-white p-6 rounded-xl shadow-sm hover:shadow-md transition-shadow border border-gray-100 hover:border-blue-100 group">
       <div className="text-blue-600 mb-4 group-hover:text-blue-700 transition-colors">

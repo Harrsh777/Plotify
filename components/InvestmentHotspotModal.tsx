@@ -38,6 +38,7 @@ const InvestmentHotspotModal: React.FC<InvestmentHotspotModalProps> = ({ isOpen,
         <h2 className="text-2xl font-bold mb-4">Investment Hotspot</h2>
         <div className="flex justify-center">
           <ResponsiveContainer width="100%" height={400}>
+            {/* @ts-expect-error Recharts type incompatibility with React 18+ */}
             <BarChart data={data} layout="vertical" margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
               <XAxis type="number" />
               <YAxis dataKey="name" type="category" width={150} />

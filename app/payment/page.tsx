@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { FiCreditCard, FiDollarSign, FiAward, FiLock, FiChevronDown, FiCheck, FiX } from 'react-icons/fi';
 import { FaCcMastercard, FaCcVisa, FaCcAmex, FaCcDiscover } from 'react-icons/fa';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -43,7 +43,7 @@ export default function UpgradePage() {
   const [billingPlan, setBillingPlan] = useState<'monthly' | 'annual'>('annual');
   const [isCountryDropdownOpen, setIsCountryDropdownOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  const [cardType, setCardType] = useState<{type: string, icon: JSX.Element} | null>(null);
+  const [cardType, setCardType] = useState<{type: string, icon: React.JSX.Element} | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [success, setSuccess] = useState(false);
   const countryDropdownRef = useRef<HTMLDivElement>(null);
