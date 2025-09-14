@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from 'react';
+import React, { useState } from 'react';
 import Head from 'next/head';
 import Image from 'next/image';
 
@@ -20,7 +20,7 @@ interface TeamMember {
 interface Statistic {
   value: string;
   label: string;
-  icon: JSX.Element;
+  icon: React.JSX.Element;
 }
 
 export default function AboutUs() {
