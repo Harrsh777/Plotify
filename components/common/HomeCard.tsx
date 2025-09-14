@@ -127,7 +127,7 @@ export default function HomeCard({
     <div className="w-full">
       <Link href={`/home/${home.id}`} passHref>
         <div
-          className="relative text-start bg-white rounded-lg sm:rounded-xl md:rounded-2xl shadow-md overflow-hidden transition-all duration-300 hover:shadow-lg hover:scale-[1.02] group w-full h-[6cm] w-[6cm] sm:h-[8cm] sm:w-[8cm] md:h-[8cm] md:w-[8cm] lg:h-[10cm] lg:w-[10cm]"
+          className="relative text-start bg-white rounded-lg sm:rounded-xl md:rounded-2xl shadow-md overflow-hidden transition-all duration-300 hover:shadow-lg hover:scale-[1.02] group w-full h-[6cm] w-[6cm] sm:h-[8cm] sm:w-[8cm] md:h-[8cm] md:w-[8cm] lg:h-[11cm] lg:w-[10cm]"
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
         >

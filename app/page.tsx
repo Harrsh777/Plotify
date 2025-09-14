@@ -21,15 +21,11 @@ import ReviewSection from "@/components/ReviewSection";
 import Footer from "@/components/base/Footer";
 import HomeCardList from "@/components/HomeCardList";
 import Homebar from "@/components/base/Homebar";
-import NeighborhoodVibeScore from "@/components/NeighbourhoodVibeScore";
 import Naavbar from "./navbar";
-import Example from "@/components/carouseldemo";
 import { TracingBeamDemo } from "./Tracingbeam";
 import VisionPage from "./vision";
 import AITextAssistant from "@/components/base/ChatAssistant";
-import PropertyMatchmaking from "./Tinder/page";
 import HomeClientWrapper from "@/components/ClientWrapper";
-import SignedInIndicator from "@/components/SignedInIndicator";
 import HomePageWrapper from "@/components/HomePageWrapper";
 
 export default async function Home({ searchParams }: { searchParams?: { [key: string]: string | undefined } }) {
@@ -117,7 +113,6 @@ export default async function Home({ searchParams }: { searchParams?: { [key: st
     <HomePageWrapper>
       <HomeClientWrapper> {/* Wrap your page inside this */}
         <div>
-          <SignedInIndicator />
           <Naavbar />
         <InteractiveBanner />
         <Homebar />
@@ -168,7 +163,6 @@ export default async function Home({ searchParams }: { searchParams?: { [key: st
           <AreaConverter />
         </div>
         <HelpSection />
-        <NeighborhoodVibeScore />
 
         <ReviewSection />
         

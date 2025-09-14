@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
-import { FiChevronDown, FiSearch, FiX, FiFilter, FiMapPin, FiHome, FiDollarSign, FiGrid, FiChevronUp } from 'react-icons/fi';
+import { FiChevronDown, FiSearch, FiX, FiMapPin, FiHome, FiDollarSign, FiGrid, FiFilter } from 'react-icons/fi';
 import HomeCard from './common/HomeCard';
 import { motion, AnimatePresence } from "framer-motion";
 import { getCurrentUser } from '@/lib/auth';
@@ -13,15 +13,13 @@ interface EnhancedSearchBarProps {
 }
 
 const EnhancedSearchBar: React.FC<EnhancedSearchBarProps> = ({ selectedCategory }) => {
-
   const [searchInputs, setSearchInputs] = useState({
-    lookingFor: "",
-    price: "",
     location: "",
+    price: "",
     rooms: "",
     sqft: ""
   });
-  const [selectedFilters, setSelectedFilters] = useState<string[]>([categories?.[0]?.name || "Buy"]);
+  const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>("Buy");
   const [filteredHomes, setFilteredHomes] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -31,7 +29,6 @@ const EnhancedSearchBar: React.FC<EnhancedSearchBarProps> = ({ selectedCategory 
   const [showPriceDropdown, setShowPriceDropdown] = useState(false);
   const [showLocationDropdown, setShowLocationDropdown] = useState(false);
   const [showRoomsDropdown, setShowRoomsDropdown] = useState(false);
-  const [showLookingForDropdown, setShowLookingForDropdown] = useState(false);
   const [showSqftDropdown, setShowSqftDropdown] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -52,10 +49,13 @@ const EnhancedSearchBar: React.FC<EnhancedSearchBarProps> = ({ selectedCategory 
     checkUser();
   }, []);
 
-  // Set mounted state
+  // Set mounted state and handle selectedCategory prop
   useEffect(() => {
     setMounted(true);
-  }, []);
+    if (selectedCategory) {
+      setSelectedCategoryFilter(selectedCategory);
+    }
+  }, [selectedCategory]);
 
   // Close dropdowns when clicking outside
   useEffect(() => {
@@ -67,7 +67,6 @@ const EnhancedSearchBar: React.FC<EnhancedSearchBarProps> = ({ selectedCategory 
         setShowPriceDropdown(false);
         setShowLocationDropdown(false);
         setShowRoomsDropdown(false);
-        setShowLookingForDropdown(false);
         setShowSqftDropdown(false);
       }
     };
@@ -84,25 +83,14 @@ const EnhancedSearchBar: React.FC<EnhancedSearchBarProps> = ({ selectedCategory 
 
     try {
       console.log('Starting search with inputs:', searchInputs);
-      console.log('Selected filters:', selectedFilters);
+      console.log('Selected category filter:', selectedCategoryFilter);
 
       let query = supabase.from('homes').select('*');
 
-      // If no search criteria provided, show all properties (or filtered by category)
-      const hasSearchCriteria = searchInputs.location || searchInputs.lookingFor || searchInputs.price || searchInputs.rooms || searchInputs.sqft;
-      
-      if (!hasSearchCriteria && selectedFilters.length === 0) {
-        console.log('No search criteria, showing all properties');
-        // Just get all properties
-      } else if (!hasSearchCriteria && selectedFilters.length > 0) {
-        console.log('Only category filter applied');
-        // Only filter by category
-      }
-
-      // First, filter by selected categories if any
-      if (selectedFilters.length > 0) {
-        console.log('Filtering by categories:', selectedFilters);
-        query = query.overlaps('categories', selectedFilters);
+      // Filter by category first
+      if (selectedCategoryFilter) {
+        console.log('Filtering by category:', selectedCategoryFilter);
+        query = query.contains('categories', [selectedCategoryFilter]);
       }
 
       // Build search conditions
@@ -115,14 +103,6 @@ const EnhancedSearchBar: React.FC<EnhancedSearchBarProps> = ({ selectedCategory 
         searchConditions.push(`city.ilike.%${location}%`);
         searchConditions.push(`state.ilike.%${location}%`);
         searchConditions.push(`country.ilike.%${location}%`);
-      }
-
-      // Search by property type in title
-      if (searchInputs.lookingFor && searchInputs.lookingFor.trim()) {
-        const lookingFor = searchInputs.lookingFor.trim();
-        console.log('Searching property type:', lookingFor);
-        searchConditions.push(`title.ilike.%${lookingFor}%`);
-        searchConditions.push(`description.ilike.%${lookingFor}%`);
       }
 
       // Search by price
@@ -173,11 +153,6 @@ const EnhancedSearchBar: React.FC<EnhancedSearchBarProps> = ({ selectedCategory 
       if (searchConditions.length > 0) {
         console.log('Applying search conditions:', searchConditions);
         query = query.or(searchConditions.join(','));
-      } else if (hasSearchCriteria) {
-        // If user provided search criteria but no conditions were built, show error
-        setError("Please provide valid search criteria.");
-        setLoading(false);
-        return;
       }
 
       console.log('Executing query...');
@@ -214,44 +189,33 @@ const EnhancedSearchBar: React.FC<EnhancedSearchBarProps> = ({ selectedCategory 
 
   const clearSearch = () => {
     setSearchInputs({
-      lookingFor: "",
-      price: "",
       location: "",
+      price: "",
       rooms: "",
       sqft: ""
     });
-    setSelectedFilters([categories[0]?.name || "Buy"]);
+    setSelectedCategoryFilter("Buy");
     setFilteredHomes([]);
-    setResultsVisible(false);
+    setNoResults(false);
     setError('');
     setShowPriceDropdown(false);
     setShowLocationDropdown(false);
     setShowRoomsDropdown(false);
-    setShowLookingForDropdown(false);
     setShowSqftDropdown(false);
-  };
-
-  const toggleFilter = (filter: string) => {
-    if (!mounted) return; // Don't execute if component isn't mounted
     
-    try {
-      setSelectedFilters(prev => {
-        if (!prev || !Array.isArray(prev)) {
-          return [filter];
-        }
-        if (prev.includes(filter)) {
-          return prev.filter(f => f !== filter);
-        } else {
-          return [...prev, filter];
-        }
-      });
-    } catch (error) {
-      console.error('Error toggling filter:', error);
-      setSelectedFilters([filter]);
-    }
+    // Ensure results section collapses
+    setTimeout(() => {
+      setResultsVisible(false);
+    }, 100);
   };
 
-  const filterOptions = categories?.map(cat => cat.name) || [];
+  const handleCategoryChange = (category: string) => {
+    setSelectedCategoryFilter(category);
+    // Auto-search when category changes
+    setTimeout(() => {
+      handleSearch();
+    }, 100);
+  };
   
   // Dropdown options
   const priceRanges = [
@@ -294,154 +258,251 @@ const EnhancedSearchBar: React.FC<EnhancedSearchBarProps> = ({ selectedCategory 
   }
 
   return (
-    <div className="w-full flex justify-center pb-8">
+    <div className="w-full flex justify-center pb-6">
       <div className="w-full max-w-6xl mx-4">
-        {/* Main Search Container - Purple Header + White Body */}
+        {/* Compact Search Container */}
         <motion.div 
           initial={{ y: -20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          transition={{ duration: 0.3 }}
-          className="bg-white rounded-2xl shadow-2xl overflow-hidden"
+          transition={{ duration: 0.4, ease: "easeOut" }}
+          className="bg-white/95 backdrop-blur-sm rounded-2xl shadow-xl border border-white/20 overflow-hidden"
         >
-          {/* Purple Header with Categories */}
-          <div className="bg-gradient-to-r from-purple-800 to-purple-900 px-6 py-4">
-            <div className="flex flex-wrap justify-center gap-4 sm:gap-6 lg:gap-8">
-              {filterOptions.map((category) => (
-                <button
-                  key={category}
-                  onClick={() => {
-                    setSelectedFilters([category]);
-                  }}
-                  className={`text-white font-semibold text-sm sm:text-base lg:text-lg transition-all duration-200 hover:scale-105 ${
-                    selectedFilters.includes(category)
-                      ? 'border-b-2 border-white pb-1'
-                      : 'hover:opacity-80'
-                  }`}
-                >
-                  {category.toUpperCase()}
-                </button>
-              ))}
+          {/* Mobile-Optimized Category Tabs */}
+          <div className="bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 px-3 sm:px-4 py-3 sm:py-2">
+            {/* Mobile: Horizontal scrollable categories */}
+            <div className="block sm:hidden">
+              <div className="flex overflow-x-auto scrollbar-hide gap-2 pb-1">
+                {categories.map((category) => (
+                  <motion.button
+                    key={category.name}
+                    onClick={() => handleCategoryChange(category.name)}
+                    whileTap={{ scale: 0.95 }}
+                    className={`relative flex-shrink-0 px-4 py-2 text-white font-medium text-sm transition-all duration-300 rounded-full whitespace-nowrap ${
+                      selectedCategoryFilter === category.name
+                        ? 'bg-white/25 shadow-lg backdrop-blur-sm border border-white/30'
+                        : 'bg-white/10 hover:bg-white/20'
+                    }`}
+                  >
+                    {category.name}
+                    {selectedCategoryFilter === category.name && (
+                      <motion.div
+                        layoutId="activeCategory"
+                        className="absolute inset-0 bg-white/25 rounded-full"
+                        initial={false}
+                        transition={{ type: "spring", stiffness: 500, damping: 30 }}
+                      />
+                    )}
+                  </motion.button>
+                ))}
+              </div>
+            </div>
+            
+            {/* Desktop: Grid layout */}
+            <div className="hidden sm:block">
+              <div className="flex flex-wrap justify-center gap-1.5 lg:gap-5">
+                {categories.map((category) => (
+                  <motion.button
+                    key={category.name}
+                    onClick={() => handleCategoryChange(category.name)}
+                    whileHover={{ scale: 1.05, y: -1 }}
+                    whileTap={{ scale: 0.95 }}
+                    className={`relative px-3 py-1.5 text-white font-medium text-xs transition-all duration-300 rounded-full ${
+                      selectedCategoryFilter === category.name
+                        ? 'bg-white/25 shadow-lg backdrop-blur-sm border border-white/30'
+                        : 'hover:bg-white/15 hover:shadow-md'
+                    }`}
+                  >
+                    {category.name}
+                    {selectedCategoryFilter === category.name && (
+                      <motion.div
+                        layoutId="activeCategory"
+                        className="absolute inset-0 bg-white/25 rounded-full"
+                        initial={false}
+                        transition={{ type: "spring", stiffness: 500, damping: 30 }}
+                      />
+                    )}
+                  </motion.button>
+                ))}
+              </div>
             </div>
           </div>
 
-          {/* White Body with Search Inputs */}
-          <div className="p-6">
-            {/* Quick Search Bar */}
-            <div className="flex flex-col sm:flex-row gap-4 items-center mb-6">
-              <div className="flex-1 relative w-full">
-                <FiSearch className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
-                <input
-                  type="text"
-                  placeholder={error || "Search by location, property type, or price..."}
-                  className={`w-full pl-12 pr-12 py-4 text-gray-700 placeholder-gray-500 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all text-sm sm:text-base ${error ? 'border-red-300 placeholder-red-300' : ''}`}
-                  value={searchInputs.location}
-                  onChange={(e) => {
-                    setSearchInputs(prev => ({ ...prev, location: e.target.value }));
-                    if (error) setError('');
-                  }}
-                  onKeyPress={handleKeyPress}
-                />
-                {searchInputs.location && (
-                  <button 
-                    onClick={() => setSearchInputs(prev => ({ ...prev, location: '' }))}
-                    className="absolute right-4 top-1/2 transform -translate-y-1/2 p-1 rounded-full hover:bg-gray-100 transition-colors"
-                  >
-                    <FiX className="text-gray-400 hover:text-gray-600 h-4 w-4" />
-                  </button>
-                )}
+          {/* Main Search Body */}
+          <div className="p-3 sm:p-4">
+            {/* Mobile: Stacked Layout */}
+            <div className="block sm:hidden space-y-3">
+              {/* Location Search - Full Width */}
+              <div className="relative group">
+                <div className="relative bg-white/90 backdrop-blur-sm border border-gray-200/50 rounded-xl overflow-hidden shadow-sm group-hover:shadow-md transition-all duration-300">
+                  <FiMapPin className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                  <input
+                    type="text"
+                    placeholder={error || "Search by location..."}
+                    className={`w-full pl-12 pr-12 py-4 text-gray-700 placeholder-gray-500 bg-transparent focus:outline-none transition-all text-sm font-medium ${error ? 'placeholder-red-300' : ''}`}
+                    value={searchInputs.location}
+                    onChange={(e) => {
+                      setSearchInputs(prev => ({ ...prev, location: e.target.value }));
+                      if (error) setError('');
+                    }}
+                    onKeyPress={handleKeyPress}
+                  />
+                  {searchInputs.location && (
+                    <motion.button 
+                      onClick={() => setSearchInputs(prev => ({ ...prev, location: '' }))}
+                      whileHover={{ scale: 1.1 }}
+                      whileTap={{ scale: 0.9 }}
+                      className="absolute right-4 top-1/2 transform -translate-y-1/2 p-2 rounded-full hover:bg-gray-100/80 transition-colors"
+                    >
+                      <FiX className="text-gray-400 hover:text-gray-600 h-4 w-4" />
+                    </motion.button>
+                  )}
+                </div>
               </div>
 
-              <button
-                onClick={handleSearch}
-                disabled={loading}
-                className="bg-green-500 hover:bg-green-600 text-white px-8 py-4 rounded-xl font-semibold transition-all duration-200 hover:scale-105 shadow-lg hover:shadow-xl flex items-center gap-2 text-sm sm:text-base whitespace-nowrap disabled:opacity-70"
-              >
-                {loading ? (
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                ) : (
-                  <>
-                    <FiSearch className="h-4 w-4" />
-                    Search
-                  </>
-                )}
-              </button>
+              {/* Action Buttons Row */}
+              <div className="flex gap-3">
+                {/* Search Button */}
+                <motion.button
+                  onClick={handleSearch}
+                  disabled={loading}
+                  whileTap={{ scale: 0.98 }}
+                  className="flex-1 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white px-6 py-4 rounded-xl font-semibold transition-all duration-300 shadow-lg hover:shadow-xl flex items-center justify-center gap-2 text-sm disabled:opacity-70 disabled:cursor-not-allowed"
+                >
+                  {loading ? (
+                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  ) : (
+                    <>
+                      <FiSearch className="h-5 w-5" />
+                      <span>Search Properties</span>
+                    </>
+                  )}
+                </motion.button>
+
+                {/* Advanced Filters Toggle */}
+                <motion.button
+                  onClick={() => setIsExpanded(!isExpanded)}
+                  whileTap={{ scale: 0.95 }}
+                  className="px-4 py-4 text-gray-600 hover:text-indigo-600 transition-all duration-300 bg-gray-50/80 hover:bg-indigo-50/80 backdrop-blur-sm border border-gray-200/50 hover:border-indigo-200/50 rounded-xl shadow-sm hover:shadow-md text-sm font-medium flex items-center gap-2"
+                >
+                  <FiFilter className="h-5 w-5" />
+                  <span>Filters</span>
+                  <motion.div
+                    animate={{ rotate: isExpanded ? 180 : 0 }}
+                    transition={{ duration: 0.3 }}
+                  >
+                    <FiChevronDown className="h-5 w-5" />
+                  </motion.div>
+                </motion.button>
+              </div>
             </div>
 
-            {/* Expand/Collapse Button */}
-            <div className="flex justify-center mb-4">
-              <button
-                onClick={() => setIsExpanded(!isExpanded)}
-                className="flex items-center space-x-2 text-gray-600 hover:text-gray-900 transition-colors bg-gray-100 hover:bg-gray-200 px-4 py-2 rounded-lg"
-              >
-                <span className="text-sm font-medium">
-                  {isExpanded ? 'Collapse' : 'Expand'} Advanced Search
-                </span>
-                {isExpanded ? <FiChevronUp size={16} /> : <FiChevronDown size={16} />}
-              </button>
+            {/* Desktop: Horizontal Layout */}
+            <div className="hidden sm:block">
+              <div className="flex gap-3 items-center mb-4">
+                {/* Location Search */}
+                <div className="flex-1 relative group">
+                  <div className="relative bg-white/80 backdrop-blur-sm border border-gray-200/50 rounded-xl overflow-hidden shadow-sm group-hover:shadow-md transition-all duration-300">
+                    <FiMapPin className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                    <input
+                      type="text"
+                      placeholder={error || "Search by location..."}
+                      className={`w-full pl-10 pr-10 py-3 text-gray-700 placeholder-gray-500 bg-transparent focus:outline-none transition-all text-sm font-medium ${error ? 'placeholder-red-300' : ''}`}
+                      value={searchInputs.location}
+                      onChange={(e) => {
+                        setSearchInputs(prev => ({ ...prev, location: e.target.value }));
+                        if (error) setError('');
+                      }}
+                      onKeyPress={handleKeyPress}
+                    />
+                    {searchInputs.location && (
+                      <motion.button 
+                        onClick={() => setSearchInputs(prev => ({ ...prev, location: '' }))}
+                        whileHover={{ scale: 1.1 }}
+                        whileTap={{ scale: 0.9 }}
+                        className="absolute right-3 top-1/2 transform -translate-y-1/2 p-1 rounded-full hover:bg-gray-100/80 transition-colors"
+                      >
+                        <FiX className="text-gray-400 hover:text-gray-600 h-3 w-3" />
+                      </motion.button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Search Button */}
+                <motion.button
+                  onClick={handleSearch}
+                  disabled={loading}
+                  whileHover={{ scale: 1.02, y: -1 }}
+                  whileTap={{ scale: 0.98 }}
+                  className="relative bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white px-6 py-3 rounded-xl font-medium transition-all duration-300 shadow-md hover:shadow-lg flex items-center justify-center gap-2 text-sm whitespace-nowrap disabled:opacity-70 disabled:cursor-not-allowed group"
+                >
+                  {loading ? (
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  ) : (
+                    <>
+                      <FiSearch className="h-4 w-4" />
+                      <span>Search</span>
+                    </>
+                  )}
+                </motion.button>
+
+                {/* Advanced Filters Toggle */}
+                <motion.button
+                  onClick={() => setIsExpanded(!isExpanded)}
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  className="flex items-center gap-2 px-4 py-3 text-gray-600 hover:text-indigo-600 transition-all duration-300 bg-gray-50/80 hover:bg-indigo-50/80 backdrop-blur-sm border border-gray-200/50 hover:border-indigo-200/50 rounded-xl shadow-sm hover:shadow-md text-sm font-medium"
+                >
+                  <FiFilter className="h-4 w-4" />
+                  <span>Advanced</span>
+                  <motion.div
+                    animate={{ rotate: isExpanded ? 180 : 0 }}
+                    transition={{ duration: 0.3 }}
+                  >
+                    <FiChevronDown className="h-4 w-4" />
+                  </motion.div>
+                </motion.button>
+              </div>
             </div>
 
-            {/* Advanced Search - Collapsible */}
+            {/* Advanced Filters - Expandable Section */}
             <AnimatePresence>
               {isExpanded && (
                 <motion.div
                   initial={{ height: 0, opacity: 0 }}
                   animate={{ height: 'auto', opacity: 1 }}
                   exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.3 }}
+                  transition={{ duration: 0.4, ease: "easeInOut" }}
                   className="overflow-hidden"
                 >
-                  <div className="border-t pt-6">
-                    {/* Search Inputs Grid */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 mb-6">
-                      {/* Looking For */}
-                      <div className="flex flex-col">
-                        <label className="text-sm font-medium text-gray-700 mb-2">Property Type</label>
+                  <div className="bg-gradient-to-br from-gray-50/50 to-indigo-50/30 backdrop-blur-sm rounded-lg sm:rounded-xl p-3 sm:p-6 border border-gray-200/30">
+                    {/* Advanced Search Inputs Grid */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4 mb-4 sm:mb-6">
+                      {/* Price Range */}
+                      <div className="flex flex-col group">
+                        <label className="text-xs sm:text-sm font-semibold text-gray-700 mb-1 sm:mb-2 flex items-center gap-1 sm:gap-2">
+                          <FiDollarSign className="h-3 w-3 sm:h-4 sm:w-4 text-green-500" />
+                          Price Range
+                        </label>
                         <div className="relative dropdown-container">
-                          <input
-                            type="text"
-                            placeholder="Select Property Type"
-                            className="w-full border border-gray-300 rounded-lg py-3 px-4 pr-10 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all cursor-pointer text-sm"
-                            value={searchInputs.lookingFor}
-                            readOnly
-                            onClick={() => setShowLookingForDropdown(!showLookingForDropdown)}
-                          />
-                          <FiChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500" />
-                          
-                          {showLookingForDropdown && (
-                            <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-300 rounded-lg shadow-lg z-50 max-h-48 overflow-y-auto">
-                              {categories.map((category) => (
-                                <button 
-                                  key={category.name}
-                                  onClick={() => {
-                                    setSearchInputs(prev => ({ ...prev, lookingFor: category.name }));
-                                    setShowLookingForDropdown(false);
-                                  }}
-                                  className="w-full text-left px-4 py-3 hover:bg-gray-50 transition-colors first:rounded-t-lg last:rounded-b-lg text-sm"
-                                >
-                                  {category.name}
-                                </button>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Price */}
-                      <div className="flex flex-col">
-                        <label className="text-sm font-medium text-gray-700 mb-2">Price Range</label>
-                        <div className="relative dropdown-container">
-                          <input
-                            type="text"
-                            placeholder="Select Price Range"
-                            className="w-full border border-gray-300 rounded-lg py-3 px-4 pr-10 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all cursor-pointer text-sm"
-                            value={searchInputs.price ? priceRanges.find(p => p.value === searchInputs.price)?.label || searchInputs.price : ""}
-                            readOnly
-                            onClick={() => setShowPriceDropdown(!showPriceDropdown)}
-                          />
-                          <FiChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500" />
+                          <div className="relative bg-white/90 backdrop-blur-sm border border-gray-200/50 rounded-lg overflow-hidden shadow-sm group-hover:shadow-md transition-all duration-300">
+                            <input
+                              type="text"
+                              placeholder="Select Price Range"
+                              className="w-full py-2 sm:py-3 px-2 sm:px-4 pr-8 sm:pr-10 text-gray-900 placeholder-gray-400 focus:outline-none bg-transparent cursor-pointer text-xs sm:text-sm font-medium"
+                              value={searchInputs.price ? priceRanges.find(p => p.value === searchInputs.price)?.label || searchInputs.price : ""}
+                              readOnly
+                              onClick={() => setShowPriceDropdown(!showPriceDropdown)}
+                            />
+                            <FiChevronDown className="absolute right-2 sm:right-3 top-1/2 transform -translate-y-1/2 text-gray-500 transition-colors group-hover:text-green-500 h-3 w-3 sm:h-4 sm:w-4" />
+                          </div>
                           
                           {showPriceDropdown && (
-                            <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-300 rounded-lg shadow-lg z-50 max-h-48 overflow-y-auto">
+                            <motion.div 
+                              initial={{ opacity: 0, y: -10 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={{ opacity: 0, y: -10 }}
+                              className="absolute top-full left-0 right-0 mt-2 bg-white/95 backdrop-blur-sm border border-gray-200/50 rounded-lg shadow-xl z-50 max-h-48 overflow-y-auto"
+                            >
                               {priceRanges.map((range) => (
                                 <button 
                                   key={range.value}
@@ -449,32 +510,42 @@ const EnhancedSearchBar: React.FC<EnhancedSearchBarProps> = ({ selectedCategory 
                                     setSearchInputs(prev => ({ ...prev, price: range.value }));
                                     setShowPriceDropdown(false);
                                   }}
-                                  className="w-full text-left px-4 py-3 hover:bg-gray-50 transition-colors first:rounded-t-lg last:rounded-b-lg text-sm"
+                                  className="w-full text-left px-4 py-3 hover:bg-green-50/80 transition-colors first:rounded-t-lg last:rounded-b-lg text-sm font-medium text-gray-700 hover:text-green-600"
                                 >
                                   {range.label}
                                 </button>
                               ))}
-                            </div>
+                            </motion.div>
                           )}
                         </div>
                       </div>
 
                       {/* Location */}
-                      <div className="flex flex-col">
-                        <label className="text-sm font-medium text-gray-700 mb-2">Location</label>
+                      <div className="flex flex-col group">
+                        <label className="text-xs sm:text-sm font-semibold text-gray-700 mb-1 sm:mb-2 flex items-center gap-1 sm:gap-2">
+                          <FiMapPin className="h-3 w-3 sm:h-4 sm:w-4 text-blue-500" />
+                          Location
+                        </label>
                         <div className="relative dropdown-container">
-                          <input
-                            type="text"
-                            placeholder="Select Location"
-                            className="w-full border border-gray-300 rounded-lg py-3 px-4 pr-10 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all cursor-pointer text-sm"
-                            value={searchInputs.location}
-                            readOnly
-                            onClick={() => setShowLocationDropdown(!showLocationDropdown)}
-                          />
-                          <FiChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500" />
+                          <div className="relative bg-white/90 backdrop-blur-sm border border-gray-200/50 rounded-lg overflow-hidden shadow-sm group-hover:shadow-md transition-all duration-300">
+                            <input
+                              type="text"
+                              placeholder="Select Location"
+                              className="w-full py-2 sm:py-3 px-2 sm:px-4 pr-8 sm:pr-10 text-gray-900 placeholder-gray-400 focus:outline-none bg-transparent cursor-pointer text-xs sm:text-sm font-medium"
+                              value={searchInputs.location}
+                              readOnly
+                              onClick={() => setShowLocationDropdown(!showLocationDropdown)}
+                            />
+                            <FiChevronDown className="absolute right-2 sm:right-3 top-1/2 transform -translate-y-1/2 text-gray-500 transition-colors group-hover:text-blue-500 h-3 w-3 sm:h-4 sm:w-4" />
+                          </div>
                           
                           {showLocationDropdown && (
-                            <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-300 rounded-lg shadow-lg z-50 max-h-48 overflow-y-auto">
+                            <motion.div 
+                              initial={{ opacity: 0, y: -10 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={{ opacity: 0, y: -10 }}
+                              className="absolute top-full left-0 right-0 mt-2 bg-white/95 backdrop-blur-sm border border-gray-200/50 rounded-lg shadow-xl z-50 max-h-48 overflow-y-auto"
+                            >
                               {locationOptions.map((location) => (
                                 <button
                                   key={location}
@@ -482,32 +553,42 @@ const EnhancedSearchBar: React.FC<EnhancedSearchBarProps> = ({ selectedCategory 
                                     setSearchInputs(prev => ({ ...prev, location }));
                                     setShowLocationDropdown(false);
                                   }}
-                                  className="w-full text-left px-4 py-3 hover:bg-gray-50 transition-colors first:rounded-t-lg last:rounded-b-lg text-sm"
+                                  className="w-full text-left px-4 py-3 hover:bg-blue-50/80 transition-colors first:rounded-t-lg last:rounded-b-lg text-sm font-medium text-gray-700 hover:text-blue-600"
                                 >
                                   {location}
                                 </button>
                               ))}
-                            </div>
+                            </motion.div>
                           )}
                         </div>
                       </div>
 
                       {/* Bedrooms */}
-                      <div className="flex flex-col">
-                        <label className="text-sm font-medium text-gray-700 mb-2">Bedrooms</label>
+                      <div className="flex flex-col group">
+                        <label className="text-xs sm:text-sm font-semibold text-gray-700 mb-1 sm:mb-2 flex items-center gap-1 sm:gap-2">
+                          <FiGrid className="h-3 w-3 sm:h-4 sm:w-4 text-purple-500" />
+                          Bedrooms
+                        </label>
                         <div className="relative dropdown-container">
-                          <input
-                            type="text"
-                            placeholder="Select Bedrooms"
-                            className="w-full border border-gray-300 rounded-lg py-3 px-4 pr-10 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all cursor-pointer text-sm"
-                            value={searchInputs.rooms ? roomOptions.find(r => r.value === searchInputs.rooms)?.label || searchInputs.rooms : ""}
-                            readOnly
-                            onClick={() => setShowRoomsDropdown(!showRoomsDropdown)}
-                          />
-                          <FiChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500" />
+                          <div className="relative bg-white/90 backdrop-blur-sm border border-gray-200/50 rounded-lg overflow-hidden shadow-sm group-hover:shadow-md transition-all duration-300">
+                            <input
+                              type="text"
+                              placeholder="Select Bedrooms"
+                              className="w-full py-2 sm:py-3 px-2 sm:px-4 pr-8 sm:pr-10 text-gray-900 placeholder-gray-400 focus:outline-none bg-transparent cursor-pointer text-xs sm:text-sm font-medium"
+                              value={searchInputs.rooms ? roomOptions.find(r => r.value === searchInputs.rooms)?.label || searchInputs.rooms : ""}
+                              readOnly
+                              onClick={() => setShowRoomsDropdown(!showRoomsDropdown)}
+                            />
+                            <FiChevronDown className="absolute right-2 sm:right-3 top-1/2 transform -translate-y-1/2 text-gray-500 transition-colors group-hover:text-purple-500 h-3 w-3 sm:h-4 sm:w-4" />
+                          </div>
                           
                           {showRoomsDropdown && (
-                            <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-300 rounded-lg shadow-lg z-50 max-h-48 overflow-y-auto">
+                            <motion.div 
+                              initial={{ opacity: 0, y: -10 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={{ opacity: 0, y: -10 }}
+                              className="absolute top-full left-0 right-0 mt-2 bg-white/95 backdrop-blur-sm border border-gray-200/50 rounded-lg shadow-xl z-50 max-h-48 overflow-y-auto"
+                            >
                               {roomOptions.map((room) => (
                                 <button
                                   key={room.value}
@@ -515,32 +596,53 @@ const EnhancedSearchBar: React.FC<EnhancedSearchBarProps> = ({ selectedCategory 
                                     setSearchInputs(prev => ({ ...prev, rooms: room.value }));
                                     setShowRoomsDropdown(false);
                                   }}
-                                  className="w-full text-left px-4 py-3 hover:bg-gray-50 transition-colors first:rounded-t-lg last:rounded-b-lg text-sm"
+                                  className="w-full text-left px-4 py-3 hover:bg-purple-50/80 transition-colors first:rounded-t-lg last:rounded-b-lg text-sm font-medium text-gray-700 hover:text-purple-600"
                                 >
                                   {room.label}
                                 </button>
                               ))}
-                            </div>
+                            </motion.div>
                           )}
                         </div>
                       </div>
 
-                      {/* Area */}
-                      <div className="flex flex-col">
-                        <label className="text-sm font-medium text-gray-700 mb-2">Area (sqft)</label>
+                      {/* Area with Clear Button */}
+                      <div className="flex flex-col group">
+                        <div className="flex items-center justify-between mb-1 sm:mb-2">
+                          <label className="text-xs sm:text-sm font-semibold text-gray-700 flex items-center gap-1 sm:gap-2">
+                            <FiGrid className="h-3 w-3 sm:h-4 sm:w-4 text-orange-500" />
+                            Area (sqft)
+                          </label>
+                          <motion.button
+                            onClick={clearSearch}
+                            whileHover={{ scale: 1.05 }}
+                            whileTap={{ scale: 0.95 }}
+                            className="flex items-center gap-1 px-2 py-1 text-gray-500 hover:text-gray-700 text-xs font-medium transition-all duration-300 hover:bg-gray-100/50 rounded-md"
+                          >
+                            <FiX className="h-3 w-3" />
+                            <span className="hidden sm:inline">Clear</span>
+                          </motion.button>
+                        </div>
                         <div className="relative dropdown-container">
-                          <input
-                            type="text"
-                            placeholder="Select Area"
-                            className="w-full border border-gray-300 rounded-lg py-3 px-4 pr-10 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all cursor-pointer text-sm"
-                            value={searchInputs.sqft ? sqftOptions.find(s => s.value === searchInputs.sqft)?.label || searchInputs.sqft : ""}
-                            readOnly
-                            onClick={() => setShowSqftDropdown(!showSqftDropdown)}
-                          />
-                          <FiChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500" />
+                          <div className="relative bg-white/90 backdrop-blur-sm border border-gray-200/50 rounded-lg overflow-hidden shadow-sm group-hover:shadow-md transition-all duration-300">
+                            <input
+                              type="text"
+                              placeholder="Select Area"
+                              className="w-full py-2 sm:py-3 px-2 sm:px-4 pr-8 sm:pr-10 text-gray-900 placeholder-gray-400 focus:outline-none bg-transparent cursor-pointer text-xs sm:text-sm font-medium"
+                              value={searchInputs.sqft ? sqftOptions.find(s => s.value === searchInputs.sqft)?.label || searchInputs.sqft : ""}
+                              readOnly
+                              onClick={() => setShowSqftDropdown(!showSqftDropdown)}
+                            />
+                            <FiChevronDown className="absolute right-2 sm:right-3 top-1/2 transform -translate-y-1/2 text-gray-500 transition-colors group-hover:text-orange-500 h-3 w-3 sm:h-4 sm:w-4" />
+                          </div>
                           
                           {showSqftDropdown && (
-                            <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-300 rounded-lg shadow-lg z-50 max-h-48 overflow-y-auto">
+                            <motion.div 
+                              initial={{ opacity: 0, y: -10 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={{ opacity: 0, y: -10 }}
+                              className="absolute top-full left-0 right-0 mt-2 bg-white/95 backdrop-blur-sm border border-gray-200/50 rounded-lg shadow-xl z-50 max-h-48 overflow-y-auto"
+                            >
                               {sqftOptions.map((sqft) => (
                                 <button
                                   key={sqft.value}
@@ -548,68 +650,14 @@ const EnhancedSearchBar: React.FC<EnhancedSearchBarProps> = ({ selectedCategory 
                                     setSearchInputs(prev => ({ ...prev, sqft: sqft.value }));
                                     setShowSqftDropdown(false);
                                   }}
-                                  className="w-full text-left px-4 py-3 hover:bg-gray-50 transition-colors first:rounded-t-lg last:rounded-b-lg text-sm"
+                                  className="w-full text-left px-4 py-3 hover:bg-orange-50/80 transition-colors first:rounded-t-lg last:rounded-b-lg text-sm font-medium text-gray-700 hover:text-orange-600"
                                 >
                                   {sqft.label}
                                 </button>
                               ))}
-                            </div>
+                            </motion.div>
                           )}
                         </div>
-                      </div>
-                    </div>
-
-                    {/* Action Buttons */}
-                    <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
-                      <div className="flex flex-wrap gap-2">
-                        {filterOptions.map((filter) => (
-                          <motion.button
-                            key={filter}
-                            onClick={() => toggleFilter(filter)}
-                            whileHover={{ scale: 1.05 }}
-                            whileTap={{ scale: 0.95 }}
-                            className={`px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 ${
-                              selectedFilters.includes(filter)
-                                ? 'bg-purple-600 text-white shadow-lg'
-                                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                            }`}
-                          >
-                            {filter}
-                          </motion.button>
-                        ))}
-                      </div>
-
-                      <div className="flex gap-3">
-                        <motion.button
-                          onClick={handleSearch}
-                          whileHover={{ scale: 1.05 }}
-                          whileTap={{ scale: 0.95 }}
-                          className="bg-black text-white px-6 py-3 rounded-xl font-semibold hover:bg-gray-800 transition-all duration-200 shadow-lg hover:shadow-xl"
-                        >
-                          Search Properties
-                        </motion.button>
-                        
-                        <motion.button
-                          onClick={async () => {
-                            setLoading(true);
-                            try {
-                              const { data, error } = await supabase.from('homes').select('*').limit(10);
-                              if (error) throw error;
-                              setFilteredHomes(data || []);
-                              setResultsVisible(true);
-                              setNoResults(data?.length === 0);
-                            } catch (err) {
-                              setError('Failed to load properties');
-                            } finally {
-                              setLoading(false);
-                            }
-                          }}
-                          whileHover={{ scale: 1.05 }}
-                          whileTap={{ scale: 0.95 }}
-                          className="bg-blue-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-blue-700 transition-all duration-200 shadow-lg hover:shadow-xl"
-                        >
-                          Show All
-                        </motion.button>
                       </div>
                     </div>
                   </div>
@@ -619,78 +667,107 @@ const EnhancedSearchBar: React.FC<EnhancedSearchBarProps> = ({ selectedCategory 
           </div>
         </motion.div>
 
-        {/* Search Results Section */}
+        {/* Compact Search Results Section */}
         <AnimatePresence>
-          {resultsVisible && (
+          {resultsVisible && (filteredHomes.length > 0 || noResults || error || loading) && (
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 20 }}
-              transition={{ duration: 0.3 }}
-              className="mt-8"
+              transition={{ duration: 0.4, ease: "easeOut" }}
+              className="mt-6"
             >
-              {/* Results Header */}
-              <div className="flex justify-between items-center mb-6">
-                <h3 className="text-xl font-semibold text-gray-900">
-                  {filteredHomes.length} {filteredHomes.length === 1 ? 'Result' : 'Results'} Found
-                </h3>
-                <button 
+              {/* Compact Results Header */}
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-3">
+                <div className="bg-gradient-to-r from-indigo-500/10 to-purple-500/10 backdrop-blur-sm rounded-xl p-3 border border-indigo-200/30">
+                  <h3 className="text-lg sm:text-xl font-bold text-gray-900">
+                    {filteredHomes.length} {filteredHomes.length === 1 ? 'Property' : 'Properties'} Found
+                  </h3>
+                  <p className="text-xs text-gray-600 mt-1">Matching your search criteria</p>
+                </div>
+                <motion.button 
                   onClick={clearSearch}
-                  className="text-sm text-gray-500 hover:text-gray-700 flex items-center gap-2 bg-gray-100 hover:bg-gray-200 px-4 py-2 rounded-lg transition-colors"
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  className="flex items-center gap-2 px-4 py-2 text-gray-600 hover:text-gray-800 bg-white/80 hover:bg-white backdrop-blur-sm border border-gray-200/50 hover:border-gray-300/50 rounded-lg shadow-sm hover:shadow-md transition-all duration-300 font-medium text-sm"
                 >
-                  <FiX size={16} />
+                  <FiX size={14} />
                   Clear search
-                </button>
+                </motion.button>
               </div>
 
-              {/* Status Indicators */}
+              {/* Compact Loading Indicator */}
               {loading && (
                 <div className="flex justify-center py-12">
-                  <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-purple-600"></div>
-                </div>
-              )}
-              
-              {error && (
-                <div className="bg-red-50 border-l-4 border-red-500 p-4 mb-6 rounded-lg">
-                  <div className="flex items-center">
-                    <div className="flex-shrink-0">
-                      <svg className="h-5 w-5 text-red-500" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-                      </svg>
+                  <div className="flex flex-col items-center gap-3">
+                    <div className="relative">
+                      <div className="animate-spin rounded-full h-12 w-12 border-4 border-indigo-200"></div>
+                      <div className="animate-spin rounded-full h-12 w-12 border-4 border-transparent border-t-indigo-600 absolute top-0 left-0"></div>
                     </div>
-                    <div className="ml-3">
-                      <p className="text-sm text-red-700">{error}</p>
-                    </div>
+                    <p className="text-gray-600 font-medium text-sm">Searching properties...</p>
                   </div>
                 </div>
               )}
               
+              {error && (
+                <motion.div 
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  className="bg-red-50/80 backdrop-blur-sm border border-red-200/50 p-4 mb-6 rounded-xl shadow-lg"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="flex-shrink-0">
+                      <div className="w-8 h-8 bg-red-100 rounded-full flex items-center justify-center">
+                        <svg className="h-5 w-5 text-red-600" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                        </svg>
+                      </div>
+                    </div>
+                    <div>
+                      <h4 className="text-red-800 font-semibold mb-1 text-sm">Search Error</h4>
+                      <p className="text-xs text-red-700">{error}</p>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+              
               {noResults && (
-                <div className="text-center py-12 bg-gray-50 rounded-xl">
-                  <svg className="mx-auto h-16 w-16 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                  <h3 className="mt-4 text-xl font-medium text-gray-900">No properties found</h3>
-                  <p className="mt-2 text-gray-500">Try adjusting your search criteria or broaden your filters</p>
-                  <button 
+                <motion.div 
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="text-center py-12 bg-gradient-to-br from-gray-50/80 to-indigo-50/30 backdrop-blur-sm rounded-2xl border border-gray-200/30"
+                >
+                  <div className="mx-auto w-16 h-16 bg-gradient-to-br from-indigo-100 to-purple-100 rounded-full flex items-center justify-center mb-4">
+                    <svg className="h-8 w-8 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                  </div>
+                  <h3 className="text-xl font-bold text-gray-900 mb-2">No properties found</h3>
+                  <p className="text-gray-600 mb-6 max-w-md mx-auto text-sm">We couldn't find any properties matching your criteria. Try adjusting your search filters or browse our available properties.</p>
+                  <motion.button 
                     onClick={clearSearch}
-                    className="mt-6 inline-flex items-center px-6 py-3 border border-transparent text-sm font-medium rounded-xl shadow-sm text-white bg-purple-600 hover:bg-purple-700 focus:outline-none transition-colors"
+                    whileHover={{ scale: 1.05, y: -2 }}
+                    whileTap={{ scale: 0.95 }}
+                    className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white text-sm font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all duration-300"
                   >
-                    Clear search
-                  </button>
-                </div>
+                    <FiX className="h-4 w-4" />
+                    Clear search & try again
+                  </motion.button>
+                </motion.div>
               )}
 
-              {/* Results Grid */}
+              {/* Compact Results Grid */}
               {filteredHomes.length > 0 && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {filteredHomes.map((home) => (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6">
+                  {filteredHomes.map((home, index) => (
                     <motion.div
                       key={home.id}
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      transition={{ duration: 0.3 }}
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.4, delay: index * 0.1 }}
                       layout
+                      whileHover={{ y: -3 }}
+                      className="transform transition-all duration-300"
                     >
                       <HomeCard home={home} />
                     </motion.div>

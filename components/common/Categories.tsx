@@ -28,10 +28,8 @@ export default function Categories() {
   return (
     <div className="w-full">
       {/* Full width main container with no horizontal margin */}
-      <div className="w-full bg-white 
-  rounded-t-[20px] sm:rounded-t-[30px] md:rounded-t-[40px] rounded-b-none 
-  shadow-none md:shadow-none border-t border-x border-gray-200 
-  z-10 mb-4 sm:mb-6 md:mb-10 
+      <div className="w-full
+  z-10 mb-4 sm:mb-6 md:mb-10 -mt-[6cm]
   relative">
 
         {/* Centered Search Bar */}
@@ -60,6 +58,8 @@ export default function Categories() {
             </p>
           </div>
         </div>
+
+        
       </div>
     </div>
   );

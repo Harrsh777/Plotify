@@ -107,7 +107,9 @@ const Naavbar = () => {
   return (
     <nav
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        scrolled ? "bg-white shadow-md py-2" : "bg-transparent py-4"
+        scrolled 
+          ? "bg-white/90 backdrop-blur-sm shadow-md py-2" 
+          : "bg-white/70 backdrop-blur-sm py-4"
       }`}
     >
       <div className="container mx-auto px-2 sm:px-4 flex justify-between items-center">
@@ -173,7 +175,7 @@ const Naavbar = () => {
           </Link>
         </div>
 
-        {/* Contact and New Customer Buttons */}
+        {/* Contact and User Buttons */}
         <div className="hidden md:flex space-x-3 items-center">
           <Link
             href="/contact"
@@ -194,16 +196,26 @@ const Naavbar = () => {
           </Link>
 
           {user ? (
-            <button
-              onClick={() => {
-                console.log('Dashboard button clicked, navigating to /dashboard');
-                console.log('Current user when clicking dashboard:', user);
-                router.push('/dashboard');
-              }}
-              className="px-6 py-3 rounded-xl font-semibold text-white shadow-lg transition-all duration-300 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 hover:shadow-xl"
-            >
-              Dashboard
-            </button>
+            <div className="flex items-center space-x-3">
+              <button
+                onClick={() => {
+                  console.log('Dashboard button clicked, navigating to /dashboard');
+                  console.log('Current user when clicking dashboard:', user);
+                  router.push('/dashboard');
+                }}
+                className="px-6 py-3 rounded-xl font-semibold text-white shadow-lg transition-all duration-300 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 hover:shadow-xl"
+              >
+                Dashboard
+              </button>
+              
+              {/* User Name - Smaller, on the right */}
+              <div className="bg-green-500 text-white px-2 py-1 rounded-lg shadow-md flex items-center space-x-1">
+                <div className="w-1 h-1 bg-green-300 rounded-full animate-pulse"></div>
+                <span className="text-[10px] font-medium">
+                  {user.name || 'User'}
+                </span>
+              </div>
+            </div>
           ) : (
             <AuthModal />
           )}
@@ -220,7 +232,30 @@ const Naavbar = () => {
 
       {/* Mobile Menu */}
       {isMobileMenuOpen && (
-        <div className="lg:hidden bg-white w-full py-3 px-4 shadow-lg">
+        <div className="lg:hidden bg-white/90 backdrop-blur-sm w-full py-3 px-4 shadow-lg">
+          {/* User Info - Mobile */}
+          {user && (
+            <div className="mb-4 pb-4 border-b border-gray-200">
+              <div className="flex items-center space-x-3">
+                <div className="bg-green-500 text-white px-3 py-2 rounded-lg shadow-md flex items-center space-x-2">
+                  <div className="w-2 h-2 bg-green-300 rounded-full animate-pulse"></div>
+                  <span className="text-sm font-medium">
+                    {user.name || 'User'}
+                  </span>
+                </div>
+                <button
+                  onClick={() => {
+                    router.push('/dashboard');
+                    setIsMobileMenuOpen(false);
+                  }}
+                  className="px-4 py-2 rounded-lg font-medium text-white shadow-md transition-all duration-300 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-sm"
+                >
+                  Dashboard
+                </button>
+              </div>
+            </div>
+          )}
+
           <div>
             <div
               className="flex items-center justify-between text-black py-2 font-medium hover:text-blue-600 transition-colors duration-200 cursor-pointer"
@@ -285,15 +320,10 @@ const Naavbar = () => {
             )}
           </div>
 
-          {user ? (
-            <button
-              onClick={() => router.push('/dashboard')}
-              className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-6 py-3 rounded-full hover:from-purple-700 hover:to-indigo-700 transition duration-300 font-medium my-2"
-            >
-              Dashboard
-            </button>
-          ) : (
-            <AuthModal />
+          {!user && (
+            <div className="my-2">
+              <AuthModal />
+            </div>
           )}
 
           <Link href="/contact" className="flex items-center justify-center bg-black text-white px-6 py-2 rounded-full hover:bg-blue-700 transition duration-300 font-medium my-2">

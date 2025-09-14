@@ -476,8 +476,12 @@ export default function ShowHome({ params }: { params: { id: string } }) {
                 </button>
               </div>
             </div>
+
+            
           </div>
+          
         </div>
+        
       </div>
     </div>
   );

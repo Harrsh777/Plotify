@@ -167,7 +167,7 @@ export default function AuthModal({
       {/* Custom Modal */}
       {open && (
         <div 
-          className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+          className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999] p-4"
           onClick={() => {
             setOpen(false);
             resetForms();
@@ -177,7 +177,7 @@ export default function AuthModal({
           }}
         >
           <div 
-            className="w-full max-w-lg rounded-2xl overflow-hidden p-0 border-0 shadow-2xl bg-white mx-4"
+            className="w-full max-w-lg rounded-2xl overflow-hidden p-0 border-0 shadow-2xl bg-white"
             onClick={(e) => e.stopPropagation()}
           >
           <AnimatePresence mode="wait">

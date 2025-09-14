@@ -63,11 +63,11 @@ const SignedInIndicator: React.FC = () => {
   }
 
   return (
-    <div className="fixed top-16 right-4 z-40">
-      <div className="bg-green-500 text-white px-2 py-1 rounded-md shadow-lg flex items-center space-x-1 animate-fadeIn">
-        <div className="w-1.5 h-1.5 bg-green-300 rounded-full animate-pulse"></div>
+    <div className="fixed top-20 right-4 z-40">
+      <div className="bg-green-500 text-white px-2 py-1 rounded-lg shadow-md flex items-center space-x-1 animate-fadeIn">
+        <div className="w-1 h-1 bg-green-300 rounded-full animate-pulse"></div>
         <span className="text-xs font-medium">
-          <span className="font-bold">{user.name || 'User'}</span>
+          {user.name || 'User'}
         </span>
       </div>
     </div>

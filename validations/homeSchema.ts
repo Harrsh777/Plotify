@@ -15,10 +15,10 @@ const VALID_CATEGORIES = [
   "Buy",
   "Rent",
   "Apartments",
-  "Houses",
-  "Trending",
   "Lands",
   "Under-Construction",
+  "PGs and Hostels",
+  "Trending",
 ] as const;
 
 // Create proper types from the tuples

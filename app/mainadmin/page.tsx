@@ -4,7 +4,8 @@ import { useState, useEffect } from 'react';
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
 import { Home, User, CreditCard, ChevronDown, Search, Filter, Sun, Moon, Trash2, Plus, Lock, Mail, Image as ImageIcon, Check, X, ArrowLeft } from 'lucide-react';
 import { Database } from '@/lib/supabase';
-import { toast } from 'react-toastify';
+import { toast, ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 import Image from 'next/image';
 
 type Home = Database['public']['Tables']['homes']['Row'];
@@ -126,6 +127,15 @@ export default function AdminPanel() {
     status: 'active'
   });
 
+  // Rejection reason state
+  const [rejectionReason, setRejectionReason] = useState('');
+  const [showRejectionModal, setShowRejectionModal] = useState(false);
+  const [currentRejectHome, setCurrentRejectHome] = useState<{id: number, title: string} | null>(null);
+  
+  // Approval confirmation state
+  const [showApprovalModal, setShowApprovalModal] = useState(false);
+  const [currentApproveHome, setCurrentApproveHome] = useState<{id: number, title: string} | null>(null);
+
   // Set dark mode class on body
   useEffect(() => {
     if (darkMode) {
@@ -170,11 +180,17 @@ export default function AdminPanel() {
             if (pendingHomesData) {
               const homesWithImages = await Promise.all(
                 pendingHomesData.map(async (home) => {
-                  // Try to get images from pending_home_images table first
-                  const { data: imageData } = await supabase
-                    .from('pending_home_images')
-                    .select('url')
-                    .eq('home_id', home.id);
+                  // Try to get images from pending_home_images table first, but don't fail if it doesn't exist
+                  let imageData = null;
+                  try {
+                    const { data } = await supabase
+                      .from('pending_home_images')
+                      .select('url')
+                      .eq('home_id', home.id);
+                    imageData = data;
+                  } catch (error) {
+                    console.log('pending_home_images table not found, using images from pending_homes table');
+                  }
                   
                   // If no images in pending_home_images, use the images array from pending_homes
                   const images = imageData && imageData.length > 0 
@@ -410,159 +426,204 @@ export default function AdminPanel() {
 
   // Approve a pending home using the database function
   const handleApproveHome = async (homeId: number, homeTitle: string) => {
-    toast.info(
-      <div className="p-6 max-w-md">
-        <div className="flex items-center mb-4">
-          <div className="flex-shrink-0 w-10 h-10 mx-auto flex items-center justify-center rounded-full bg-green-100 dark:bg-green-900">
-            <Check className="w-6 h-6 text-green-600 dark:text-green-400" />
-          </div>
-        </div>
-        <div className="text-center">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
-            Confirm Property Approval
-          </h3>
-          <p className="text-sm text-gray-600 dark:text-gray-300 mb-4">
-            Are you absolutely sure you want to approve this property?
-          </p>
-          <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-3 mb-4">
-            <p className="text-sm font-medium text-gray-900 dark:text-white">
-              "{homeTitle}"
-            </p>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-              This action will publish the property to the public site and cannot be undone.
-            </p>
-          </div>
-          <div className="flex gap-3 justify-center">
-            <button
-              onClick={() => toast.dismiss()}
-              className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={async () => {
-                toast.dismiss();
-                try {
-                  setLoading(true);
-                  
-                  // Use the database function to approve the home
-                  const { data: result, error } = await supabase
-                    .rpc('approve_pending_home', { pending_home_id: homeId });
+    console.log('Approving home:', homeId, homeTitle);
+    setCurrentApproveHome({ id: homeId, title: homeTitle });
+    setShowApprovalModal(true);
+  };
 
-                  if (error) throw error;
+  // Confirm approval
+  const confirmApproval = async () => {
+    if (!currentApproveHome) return;
+    
+    try {
+      setLoading(true);
+      console.log('Calling approve_pending_home with ID:', currentApproveHome.id, 'Type:', typeof currentApproveHome.id);
+      
+      // Use the database function to approve the home
+      const { data: result, error } = await supabase
+        .rpc('approve_pending_home', { pending_home_id: Number(currentApproveHome.id) });
 
-                  if (!result.success) {
-                    throw new Error(result.error || 'Approval failed');
-                  }
+      console.log('Approval result:', result, 'Error:', error);
 
-                  // Refresh data
-                  const [{ data: homesData }, { data: pendingHomesData }] = await Promise.all([
-                    supabase.from('homes').select('*'),
-                    supabase.from('pending_homes').select('*').order('created_at', { ascending: false })
-                  ]);
-
-                  setHomes(homesData || []);
-                  setPendingHomes(pendingHomesData || []);
-                  
-                  toast.success("Property approved and published successfully!");
-                } catch (error) {
-                  console.error('Error approving home:', error);
-                  toast.error(`Failed to approve property: ${error instanceof Error ? error.message : 'Unknown error'}`);
-                } finally {
-                  setLoading(false);
-                }
-              }}
-              className="px-6 py-2 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700 transition-colors shadow-sm"
-            >
-              Yes, Approve
-            </button>
-          </div>
-        </div>
-      </div>,
-      {
-        autoClose: false,
-        closeButton: false,
-        className: "toast-confirmation",
+      if (error) {
+        console.error('Supabase error:', error);
+        throw error;
       }
-    );
+
+      if (!result || !result.success) {
+        throw new Error(result?.error || 'Approval failed');
+      }
+
+      // Refresh data with proper joins for pending homes
+      const [{ data: homesData }, { data: pendingHomesData }] = await Promise.all([
+        supabase.from('homes').select('*'),
+        supabase.from('pending_homes')
+          .select(`
+            *,
+            users:user_id (
+              id,
+              name,
+              email,
+              phone
+            )
+          `)
+          .order('created_at', { ascending: false })
+      ]);
+
+      // Process pending homes with images
+      if (pendingHomesData) {
+        const homesWithImages = await Promise.all(
+          pendingHomesData.map(async (home) => {
+            // Try to get images from pending_home_images table first, but don't fail if it doesn't exist
+            let imageData = null;
+            try {
+              const { data } = await supabase
+                .from('pending_home_images')
+                .select('url')
+                .eq('home_id', home.id);
+              imageData = data;
+            } catch (error) {
+              console.log('pending_home_images table not found, using images from pending_homes table');
+            }
+            
+            const images = imageData && imageData.length > 0 
+              ? imageData 
+              : (home.images || []).map((url: string) => ({ url }));
+            
+            const processedImages = images.map((img: any) => {
+              const url = typeof img === 'string' ? img : img.url;
+              if (url.startsWith('http')) {
+                return { url };
+              }
+              const { data: { publicUrl } } = supabase.storage
+                .from('KanpurRealty')
+                .getPublicUrl(url);
+              return { url: publicUrl };
+            });
+            
+            return {
+              ...home,
+              images: processedImages,
+              userDetails: home.users
+            };
+          })
+        );
+        setPendingHomes(homesWithImages);
+      } else {
+        setPendingHomes([]);
+      }
+
+      setHomes(homesData || []);
+      
+      toast.success("Property approved and published successfully!");
+      setShowApprovalModal(false);
+      setCurrentApproveHome(null);
+    } catch (error) {
+      console.error('Error approving home:', error);
+      toast.error(`Failed to approve property: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    } finally {
+      setLoading(false);
+    }
   };
 
   // Reject a pending home
   const handleRejectHome = async (homeId: number, homeTitle: string) => {
-    toast.info(
-      <div className="p-6 max-w-md">
-        <div className="flex items-center mb-4">
-          <div className="flex-shrink-0 w-10 h-10 mx-auto flex items-center justify-center rounded-full bg-red-100 dark:bg-red-900">
-            <X className="w-6 h-6 text-red-600 dark:text-red-400" />
-          </div>
-        </div>
-        <div className="text-center">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
-            Confirm Property Rejection
-          </h3>
-          <p className="text-sm text-gray-600 dark:text-gray-300 mb-4">
-            Are you absolutely sure you want to reject this property?
-          </p>
-          <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-3 mb-4">
-            <p className="text-sm font-medium text-gray-900 dark:text-white">
-              "{homeTitle}"
-            </p>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-              This action will mark the property as rejected and notify the submitter.
-            </p>
-          </div>
-          <div className="flex gap-3 justify-center">
-            <button
-              onClick={() => toast.dismiss()}
-              className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={async () => {
-                toast.dismiss();
-                try {
-                  setLoading(true);
-                  
-                  const { error } = await supabase
-                    .from('pending_homes')
-                    .update({ 
-                      status: 'rejected',
-                      rejected_at: new Date().toISOString()
-                    })
-                    .eq('id', homeId);
+    console.log('Rejecting home:', homeId, homeTitle);
+    setCurrentRejectHome({ id: homeId, title: homeTitle });
+    setShowRejectionModal(true);
+  };
 
-                  if (error) throw error;
+  // Confirm rejection with reason
+  const confirmRejection = async () => {
+    if (!currentRejectHome) return;
+    
+    try {
+      setLoading(true);
+      console.log('Updating pending home status to rejected for ID:', currentRejectHome.id);
+      
+      const { error } = await supabase
+        .from('pending_homes')
+        .update({ 
+          status: 'rejected',
+          rejected_at: new Date().toISOString(),
+          admin_notes: rejectionReason || 'No reason provided'
+        })
+        .eq('id', currentRejectHome.id);
 
-                  // Refresh pending homes
-                  const { data: pendingHomesData } = await supabase
-                    .from('pending_homes')
-                    .select('*')
-                    .order('created_at', { ascending: false });
+      console.log('Reject result - Error:', error);
 
-                  setPendingHomes(pendingHomesData || []);
-                  
-                  toast.success("Property rejected successfully");
-                } catch (error) {
-                  console.error('Error rejecting home:', error);
-                  toast.error("Failed to reject property");
-                } finally {
-                  setLoading(false);
-                }
-              }}
-              className="px-6 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors shadow-sm"
-            >
-              Yes, Reject
-            </button>
-          </div>
-        </div>
-      </div>,
-      {
-        autoClose: false,
-        closeButton: false,
-        className: "toast-confirmation",
+      if (error) {
+        console.error('Supabase error:', error);
+        throw error;
       }
-    );
+
+      // Refresh pending homes with proper joins
+      const { data: pendingHomesData } = await supabase
+        .from('pending_homes')
+        .select(`
+          *,
+          users:user_id (
+            id,
+            name,
+            email,
+            phone
+          )
+        `)
+        .order('created_at', { ascending: false });
+
+      // Process pending homes with images
+      if (pendingHomesData) {
+        const homesWithImages = await Promise.all(
+          pendingHomesData.map(async (home) => {
+            // Try to get images from pending_home_images table first, but don't fail if it doesn't exist
+            let imageData = null;
+            try {
+              const { data } = await supabase
+                .from('pending_home_images')
+                .select('url')
+                .eq('home_id', home.id);
+              imageData = data;
+            } catch (error) {
+              console.log('pending_home_images table not found, using images from pending_homes table');
+            }
+            
+            const images = imageData && imageData.length > 0 
+              ? imageData 
+              : (home.images || []).map((url: string) => ({ url }));
+            
+            const processedImages = images.map((img: any) => {
+              const url = typeof img === 'string' ? img : img.url;
+              if (url.startsWith('http')) {
+                return { url };
+              }
+              const { data: { publicUrl } } = supabase.storage
+                .from('KanpurRealty')
+                .getPublicUrl(url);
+              return { url: publicUrl };
+            });
+            
+            return {
+              ...home,
+              images: processedImages,
+              userDetails: home.users
+            };
+          })
+        );
+        setPendingHomes(homesWithImages);
+      } else {
+        setPendingHomes([]);
+      }
+      
+      toast.success("Property rejected successfully");
+      setShowRejectionModal(false);
+      setRejectionReason('');
+      setCurrentRejectHome(null);
+    } catch (error) {
+      console.error('Error rejecting home:', error);
+      toast.error(`Failed to reject property: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    } finally {
+      setLoading(false);
+    }
   };
 
   // View images in modal
@@ -853,6 +914,129 @@ export default function AdminPanel() {
                   </button>
                 </div>
               </form>
+            </div>
+          </div>
+        )}
+
+        {/* Rejection Modal */}
+        {showRejectionModal && currentRejectHome && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl p-6 w-full max-w-md border border-gray-200 dark:border-gray-700">
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-xl font-bold text-gray-900 dark:text-white">Reject Property</h2>
+                <button
+                  onClick={() => {
+                    setShowRejectionModal(false);
+                    setRejectionReason('');
+                    setCurrentRejectHome(null);
+                  }}
+                  className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+              
+              <div className="mb-4">
+                <p className="text-sm text-gray-600 dark:text-gray-300 mb-2">
+                  Are you sure you want to reject this property?
+                </p>
+                <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-3 mb-4">
+                  <p className="text-sm font-medium text-gray-900 dark:text-white">
+                    "{currentRejectHome.title}"
+                  </p>
+                </div>
+              </div>
+
+              <div className="mb-6">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Reason for rejection (optional)
+                </label>
+                <textarea
+                  value={rejectionReason}
+                  onChange={(e) => setRejectionReason(e.target.value)}
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-all resize-none"
+                  placeholder="Please provide a reason for rejection..."
+                  rows={3}
+                />
+              </div>
+
+              <div className="flex justify-end gap-3">
+                <button
+                  onClick={() => {
+                    setShowRejectionModal(false);
+                    setRejectionReason('');
+                    setCurrentRejectHome(null);
+                  }}
+                  className="px-4 py-2.5 border border-gray-300 rounded-lg text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={confirmRejection}
+                  disabled={loading}
+                  className="px-4 py-2.5 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {loading ? 'Rejecting...' : 'Reject Property'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Approval Confirmation Modal */}
+        {showApprovalModal && currentApproveHome && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl p-6 w-full max-w-md border border-gray-200 dark:border-gray-700">
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-xl font-bold text-gray-900 dark:text-white">Approve Property</h2>
+                <button
+                  onClick={() => {
+                    setShowApprovalModal(false);
+                    setCurrentApproveHome(null);
+                  }}
+                  className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+              
+              <div className="mb-6">
+                <div className="flex items-center mb-4">
+                  <div className="flex-shrink-0 w-10 h-10 mx-auto flex items-center justify-center rounded-full bg-green-100 dark:bg-green-900">
+                    <Check className="w-6 h-6 text-green-600 dark:text-green-400" />
+                  </div>
+                </div>
+                <p className="text-sm text-gray-600 dark:text-gray-300 mb-4 text-center">
+                  Are you sure you want to approve this property?
+                </p>
+                <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-3 mb-4">
+                  <p className="text-sm font-medium text-gray-900 dark:text-white text-center">
+                    "{currentApproveHome.title}"
+                  </p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 text-center">
+                    This action will publish the property to the public site and cannot be undone.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-3">
+                <button
+                  onClick={() => {
+                    setShowApprovalModal(false);
+                    setCurrentApproveHome(null);
+                  }}
+                  className="px-4 py-2.5 border border-gray-300 rounded-lg text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={confirmApproval}
+                  disabled={loading}
+                  className="px-4 py-2.5 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {loading ? 'Approving...' : 'Yes, Approve'}
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -1358,14 +1542,24 @@ export default function AdminPanel() {
                             {String(home.status) === 'pending' ? (
                               <>
                                 <button
-                                  onClick={() => handleApproveHome(home.id, home.title || 'Untitled Property')}
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    console.log('Approve button clicked for home:', home.id, home.title);
+                                    handleApproveHome(home.id, home.title || 'Untitled Property');
+                                  }}
                                   className="inline-flex items-center px-2.5 py-1.5 border border-transparent text-xs font-medium rounded shadow-sm text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
                                 >
                                   <Check className="mr-1 h-3 w-3" />
                                   Approve
                                 </button>
                                 <button
-                                  onClick={() => handleRejectHome(home.id, home.title || 'Untitled Property')}
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    console.log('Reject button clicked for home:', home.id, home.title);
+                                    handleRejectHome(home.id, home.title || 'Untitled Property');
+                                  }}
                                   className="inline-flex items-center px-2.5 py-1.5 border border-transparent text-xs font-medium rounded shadow-sm text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
                                 >
                                   <X className="mr-1 h-3 w-3" />
@@ -1398,6 +1592,24 @@ export default function AdminPanel() {
           )}
         </div>
       </div>
+      
+      {/* Toast Container for notifications */}
+      <ToastContainer
+        position="top-right"
+        autoClose={5000}
+        hideProgressBar={false}
+        newestOnTop={false}
+        closeOnClick
+        rtl={false}
+        pauseOnFocusLoss
+        draggable
+        pauseOnHover
+        theme="light"
+        className="!z-[9999]"
+        toastClassName="!bg-white !text-gray-900 !border !border-gray-200 !shadow-lg !rounded-lg"
+        bodyClassName="!text-sm"
+        progressClassName="!bg-blue-500"
+      />
     </div>
   );
 }

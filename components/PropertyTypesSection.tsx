@@ -17,36 +17,36 @@ const PropertyTypesSection: React.FC = () => {
       description: "AI-curated apartments with smart home technology"
     },
     { 
-      name: "Luxury Homes", 
-      image: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1470&q=80", 
-      category: "Houses",
-      icon: <FaHome className="text-2xl text-white" />,
-      color: "bg-green-500",
-      description: "Premium residences with exclusive amenities"
-    },
-    { 
-      name: "Prime Commercial", 
-      image: "https://images.unsplash.com/photo-1499793983690-e29da59ef1c2?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1470&q=80", 
-      category: "Lands",
-      icon: <FaStore className="text-2xl text-white" />,
-      color: "bg-purple-500",
-      description: "High-value commercial spaces for businesses"
-    },
-    { 
       name: "Plotted Lands", 
       image: "https://images.unsplash.com/photo-1605152276897-4f618f831968?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1470&q=80", 
       category: "Lands",
       icon: <FaTree className="text-2xl text-white" />,
-      color: "bg-yellow-500",
+      color: "bg-green-500",
       description: "Strategic land parcels for future development"
     },
     { 
       name: "Future Projects", 
       image: "https://images.unsplash.com/photo-1605276374104-dee2a0ed3cd6?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1470&q=80", 
-      category: "Under-Constructions",
+      category: "Under-Construction",
       icon: <FaHardHat className="text-2xl text-white" />,
       color: "bg-orange-500",
       description: "Pre-launch opportunities with great potential"
+    },
+    { 
+      name: "PGs & Hostels", 
+      image: "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1470&q=80", 
+      category: "PGs and Hostels",
+      icon: <FaHome className="text-2xl text-white" />,
+      color: "bg-purple-500",
+      description: "Comfortable accommodation for students and professionals"
+    },
+    { 
+      name: "Trending Properties", 
+      image: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1470&q=80", 
+      category: "Trending",
+      icon: <FaChartLine className="text-2xl text-white" />,
+      color: "bg-pink-500",
+      description: "Most popular and trending properties"
     },
   ];
 
@@ -60,8 +60,8 @@ const PropertyTypesSection: React.FC = () => {
     // Update the URL without refreshing the page
     router.push(`/?category=${category}`, { scroll: false });
   
-    // Then scroll up by about 100 pixels
-    window.scrollBy({ top: -2390, behavior: 'smooth' });
+    // Then scroll up to the search bar
+    window.scrollBy({ top: -2000, behavior: 'smooth' });
   };
 
   return (
@@ -111,7 +111,7 @@ const PropertyTypesSection: React.FC = () => {
         </motion.div>
 
         {/* Property Cards Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
           {propertyTypes.map((property, index) => (
             <motion.div
               key={index}

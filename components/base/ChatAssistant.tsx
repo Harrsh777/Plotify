@@ -66,7 +66,7 @@ const AITextAssistant: React.FC = () => {
               {
                 parts: [
                   {
-                    text: `  text: 'You are an AI assistant specializing in Real estate'
+                    text: `  text: 'You are an AI assistant specializing in Real estate in India answer in 60 words'
 
 
                     User's Question: ${input}`,
