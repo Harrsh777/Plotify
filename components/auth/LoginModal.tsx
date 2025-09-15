@@ -175,7 +175,7 @@ export default function AuthModal({
         }`}
         onClick={() => user ? router.push('/dashboard') : setOpen(true)}
       >
-        {user ? "Dashboard" : (initialTab === "login" ? "New Customer?" : "Join Plotify")}
+        {user ? "Dashboard" : (initialTab === "login" ? "New User?" : "Join Plotify")}
       </motion.button>
 
       {/* Custom Modal */}

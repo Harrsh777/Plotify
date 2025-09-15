@@ -29,11 +29,19 @@ export type Database = {
           Row: {
             id: string;
             email: string;
-            full_name: string | null;
-            role: 'user' | 'admin';
-            status: 'active' | 'inactive';
+            password_hash: string;
+            name: string;
+            phone: string | null;
+            avatar_url: string | null;
+            is_verified: boolean | null;
+            is_active: boolean | null;
+            last_login: string | null;
             created_at: string;
-            // Add other user fields as needed
+            updated_at: string;
+            metadata: any | null;
+            role?: 'user' | 'admin';
+            full_name?: string | null;
+            status?: 'active' | 'inactive';
           };
         };
         contacts: {

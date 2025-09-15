@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { FaDownload, FaHome, FaPlusCircle, FaTools, FaPhone, FaChevronDown, FaBars, FaTimes, FaHeadset } from 'react-icons/fa';
-import { Building2 } from 'lucide-react';
+
 import AuthModal from "@/components/auth/LoginModal";
 import { getCurrentUser } from "@/lib/auth";
 
@@ -108,8 +108,8 @@ const Naavbar = () => {
     <nav
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
         scrolled 
-          ? "bg-white/90 backdrop-blur-sm shadow-md py-2" 
-          : "bg-white/70 backdrop-blur-sm py-4"
+          ? "bg-white/95 backdrop-blur-[2px] shadow-md py-2" 
+          : "bg-white/85 backdrop-blur-[1px] py-4"
       }`}
     >
       <div className="container mx-auto px-2 sm:px-4 flex justify-between items-center">
@@ -232,7 +232,7 @@ const Naavbar = () => {
 
       {/* Mobile Menu */}
       {isMobileMenuOpen && (
-        <div className="lg:hidden bg-white/90 backdrop-blur-sm w-full py-3 px-4 shadow-lg">
+        <div className="lg:hidden bg-white/95 backdrop-blur-[2px] w-full py-3 px-4 shadow-lg">
           {/* User Info - Mobile */}
           {user && (
             <div className="mb-4 pb-4 border-b border-gray-200">

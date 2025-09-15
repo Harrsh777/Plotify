@@ -122,9 +122,11 @@ export default function AdminPanel() {
   const [newUser, setNewUser] = useState({
     email: '',
     password: '',
-    full_name: '',
+    name: '',
+    phone: '',
     role: 'user',
-    status: 'active'
+    is_active: true,
+    is_verified: false
   });
 
   // Rejection reason state
@@ -699,9 +701,11 @@ export default function AdminPanel() {
         .insert([{
           id: authData.user?.id,
           email: newUser.email,
-          full_name: newUser.full_name,
+          name: newUser.name,
+          phone: newUser.phone || null,
           role: newUser.role,
-          status: newUser.status,
+          is_active: newUser.is_active,
+          is_verified: newUser.is_verified,
           created_at: new Date().toISOString(),
         }]);
       
@@ -717,9 +721,11 @@ export default function AdminPanel() {
       setNewUser({
         email: '',
         password: '',
-        full_name: '',
+        name: '',
+        phone: '',
         role: 'user',
-        status: 'active'
+        is_active: true,
+        is_verified: false
       });
       setShowAddUserModal(false);
       toast.success("User added successfully!");
@@ -864,13 +870,25 @@ export default function AdminPanel() {
                   </label>
                   <input
                     type="text"
-                    value={newUser.full_name}
-                    onChange={(e) => setNewUser({...newUser, full_name: e.target.value})}
+                    value={newUser.name}
+                    onChange={(e) => setNewUser({...newUser, name: e.target.value})}
                     className="w-full px-3 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
                     placeholder="John Doe"
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Phone Number
+                  </label>
+                  <input
+                    type="tel"
+                    value={newUser.phone}
+                    onChange={(e) => setNewUser({...newUser, phone: e.target.value})}
+                    className="w-full px-3 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                    placeholder="+1 (555) 123-4567"
+                  />
+                </div>
+                <div className="grid grid-cols-3 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                       Role
@@ -889,12 +907,25 @@ export default function AdminPanel() {
                       Status
                     </label>
                     <select
-                      value={newUser.status}
-                      onChange={(e) => setNewUser({...newUser, status: e.target.value})}
+                      value={newUser.is_active ? 'active' : 'inactive'}
+                      onChange={(e) => setNewUser({...newUser, is_active: e.target.value === 'active'})}
                       className="w-full px-3 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
                     >
                       <option value="active">Active</option>
                       <option value="inactive">Inactive</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                      Verified
+                    </label>
+                    <select
+                      value={newUser.is_verified ? 'verified' : 'unverified'}
+                      onChange={(e) => setNewUser({...newUser, is_verified: e.target.value === 'verified'})}
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                    >
+                      <option value="verified">Verified</option>
+                      <option value="unverified">Unverified</option>
                     </select>
                   </div>
                 </div>
@@ -1274,10 +1305,19 @@ export default function AdminPanel() {
                         User
                       </th>
                       <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                        Phone
+                      </th>
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                         Role
                       </th>
                       <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                         Status
+                      </th>
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                        Verified
+                      </th>
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                        Last Login
                       </th>
                       <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                         Created
@@ -1300,8 +1340,13 @@ export default function AdminPanel() {
                               </div>
                               <div className="ml-4">
                                 <div className="text-sm font-medium text-gray-900 dark:text-white">{user.email}</div>
-                                <div className="text-sm text-gray-500 dark:text-gray-400">{user.full_name || 'No name provided'}</div>
+                                <div className="text-sm text-gray-500 dark:text-gray-400">{user.name || user.full_name || 'No name provided'}</div>
                               </div>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div className="text-sm text-gray-900 dark:text-white">
+                              {user.phone || 'Not provided'}
                             </div>
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
@@ -1314,7 +1359,19 @@ export default function AdminPanel() {
                             </span>
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
-                            {getStatusBadge(user.status || 'active')}
+                            {getStatusBadge(user.is_active ? 'active' : 'inactive')}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <span className={`px-2.5 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                              user.is_verified 
+                                ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' 
+                                : 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200'
+                            }`}>
+                              {user.is_verified ? 'Verified' : 'Unverified'}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                            {user.last_login ? formatDate(user.last_login) : 'Never'}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
                             {formatDate(user.created_at)}
@@ -1332,7 +1389,7 @@ export default function AdminPanel() {
                       ))
                     ) : (
                       <tr>
-                        <td colSpan={5} className="px-6 py-8 text-center">
+                        <td colSpan={8} className="px-6 py-8 text-center">
                           <div className="flex flex-col items-center justify-center text-gray-400 dark:text-gray-500">
                             <User className="h-12 w-12 mb-3 opacity-50" />
                             <p className="text-sm">No users found</p>
