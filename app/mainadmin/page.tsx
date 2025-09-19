@@ -96,7 +96,7 @@ function PasswordProtection({ onAuthenticate }: { onAuthenticate: () => void }) 
 export default function AdminPanel() {
   const supabase = createClientComponentClient<Database>();
   const [authenticated, setAuthenticated] = useState(false);
-  const [activeTab, setActiveTab] = useState<'homes' | 'subscriptions' | 'users' | 'contacts' | 'pending'>('homes');
+  const [activeTab, setActiveTab] = useState<'homes' | 'subscriptions' | 'users' | 'contacts' | 'pending' | 'removals'>('homes');
   const [darkMode, setDarkMode] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
@@ -106,6 +106,7 @@ export default function AdminPanel() {
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [contacts, setContacts] = useState<Contact[]>([]);
+  const [removalRequests, setRemovalRequests] = useState<any[]>([]);
   const [pendingHomes, setPendingHomes] = useState<PendingHome[]>([]);
   
   // Image preview state
@@ -269,6 +270,57 @@ export default function AdminPanel() {
               .select('*')
               .ilike('email', `%${searchQuery}%`);
             setContacts(contactsData || []);
+            break;
+          case 'removals':
+            console.log('Loading removal requests...');
+            // Try simple query first
+            const { data: removalRequestsData, error: removalError } = await supabase
+              .from('property_removal_requests')
+              .select('*')
+              .ilike('property_title', `%${searchQuery}%`)
+              .order('created_at', { ascending: false });
+            
+            if (removalError) {
+              console.error('Error loading removal requests:', removalError);
+              toast.error(`Failed to load removal requests: ${removalError.message}`);
+              setRemovalRequests([]);
+            } else {
+              console.log('Removal requests loaded:', removalRequestsData);
+              setRemovalRequests(removalRequestsData || []);
+              
+              // If we have data, try to enrich it with user and property details
+              if (removalRequestsData && removalRequestsData.length > 0) {
+                try {
+                  const enrichedData = await Promise.all(
+                    removalRequestsData.map(async (request) => {
+                      // Try to get user details
+                      const { data: userData } = await supabase
+                        .from('users')
+                        .select('name, email, phone')
+                        .eq('id', request.user_id)
+                        .single();
+                      
+                      // Try to get property details
+                      const { data: propertyData } = await supabase
+                        .from('pending_homes')
+                        .select('title, city, country, price')
+                        .eq('id', request.property_id)
+                        .single();
+                      
+                      return {
+                        ...request,
+                        users: userData,
+                        pending_homes: propertyData
+                      };
+                    })
+                  );
+                  setRemovalRequests(enrichedData);
+                } catch (enrichError) {
+                  console.warn('Could not enrich removal request data:', enrichError);
+                  // Keep the basic data if enrichment fails
+                }
+              }
+            }
             break;
         }
       } catch (error) {
@@ -623,6 +675,152 @@ export default function AdminPanel() {
     } catch (error) {
       console.error('Error rejecting home:', error);
       toast.error(`Failed to reject property: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Handle removal request approval
+  const handleApproveRemoval = async (requestId: number, propertyId: number) => {
+    try {
+      setLoading(true);
+      console.log('Approving removal request:', { requestId, propertyId });
+      
+      // Get current user session for processed_by field
+      const { data: { session } } = await supabase.auth.getSession();
+      const processedBy = session?.user?.id || null;
+      
+      // Update removal request status
+      const { error: updateError } = await supabase
+        .from('property_removal_requests')
+        .update({ 
+          request_status: 'approved',
+          processed_at: new Date().toISOString(),
+          processed_by: processedBy,
+          admin_notes: 'Property removal approved and deleted by admin'
+        })
+        .eq('id', requestId);
+
+      if (updateError) {
+        console.error('Error updating removal request:', updateError);
+        throw updateError;
+      }
+
+      // First, try to find the property in pending_homes to get its details
+      const { data: propertyData } = await supabase
+        .from('pending_homes')
+        .select('*')
+        .eq('id', propertyId)
+        .single();
+
+      if (propertyData) {
+        console.log('Found property in pending_homes:', propertyData);
+        
+        // Delete from pending_homes table
+        const { error: deletePendingError } = await supabase
+          .from('pending_homes')
+          .delete()
+          .eq('id', propertyId);
+
+        if (deletePendingError) {
+          console.error('Error deleting from pending_homes:', deletePendingError);
+        } else {
+          console.log('Successfully deleted from pending_homes');
+        }
+
+        // If the property was approved and moved to homes table, 
+        // we need to find it by matching title, location, and user
+        if (propertyData.status === 'approved') {
+          const { error: deleteHomesError } = await supabase
+            .from('homes')
+            .delete()
+            .eq('title', propertyData.title)
+            .eq('user_id', propertyData.user_id);
+
+          if (deleteHomesError) {
+            console.error('Error deleting from homes table:', deleteHomesError);
+          } else {
+            console.log('Successfully deleted from homes table');
+          }
+        }
+      } else {
+        console.log('Property not found in pending_homes, trying homes table by ID');
+        
+        // Try deleting directly from homes table by ID
+        const { error: deleteHomesError } = await supabase
+          .from('homes')
+          .delete()
+          .eq('id', propertyId);
+
+        if (deleteHomesError) {
+          console.error('Error deleting from homes table:', deleteHomesError);
+        }
+      }
+
+      toast.success('Property removal request approved! Property has been deleted from all listings.');
+      
+      // Refresh removal requests with the simplified query
+      const { data: removalRequestsData, error: refreshError } = await supabase
+        .from('property_removal_requests')
+        .select('*')
+        .order('created_at', { ascending: false });
+        
+      if (refreshError) {
+        console.error('Error refreshing removal requests:', refreshError);
+      } else {
+        setRemovalRequests(removalRequestsData || []);
+      }
+
+    } catch (error) {
+      console.error('Error approving removal request:', error);
+      toast.error(`Failed to approve removal request: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Handle removal request rejection
+  const handleRejectRemoval = async (requestId: number, reason?: string) => {
+    try {
+      setLoading(true);
+      console.log('Rejecting removal request:', requestId);
+      
+      // Get current user session for processed_by field
+      const { data: { session } } = await supabase.auth.getSession();
+      const processedBy = session?.user?.id || null;
+      
+      const { error } = await supabase
+        .from('property_removal_requests')
+        .update({ 
+          request_status: 'rejected',
+          processed_at: new Date().toISOString(),
+          processed_by: processedBy,
+          admin_notes: reason || 'Removal request rejected by admin'
+        })
+        .eq('id', requestId);
+
+      if (error) {
+        console.error('Error rejecting removal request:', error);
+        throw error;
+      }
+
+      toast.success('Removal request rejected successfully!');
+      
+      // Refresh removal requests with simplified query
+      const { data: removalRequestsData, error: refreshError } = await supabase
+        .from('property_removal_requests')
+        .select('*')
+        .order('created_at', { ascending: false });
+        
+      if (refreshError) {
+        console.error('Error refreshing removal requests:', refreshError);
+      } else {
+        setRemovalRequests(removalRequestsData || []);
+      }
+
+    } catch (error) {
+      console.error('Error rejecting removal request:', error);
+      toast.error(`Failed to reject removal request: ${error instanceof Error ? error.message : 'Unknown error'}`);
     } finally {
       setLoading(false);
     }
@@ -1115,6 +1313,13 @@ export default function AdminPanel() {
             >
               <Mail className="mr-2 h-4 w-4" />
               Contact Messages
+            </button>
+            <button
+              onClick={() => setActiveTab('removals')}
+              className={`py-4 px-1 border-b-2 font-medium text-sm flex items-center whitespace-nowrap ${activeTab === 'removals' ? 'border-blue-500 text-blue-600 dark:text-blue-400 dark:border-blue-400' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 dark:text-gray-400 dark:hover:text-gray-300'}`}
+            >
+              <Trash2 className="mr-2 h-4 w-4" />
+              Removal Requests
             </button>
           </nav>
         </div>
@@ -1638,6 +1843,154 @@ export default function AdminPanel() {
                             <Home className="h-12 w-12 mb-3 opacity-50" />
                             <p className="text-sm">No properties found</p>
                             <p className="text-xs mt-1">Properties submitted by users will appear here</p>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              )}
+
+              {activeTab === 'removals' && (
+                <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                  <thead className="bg-gray-50 dark:bg-gray-700">
+                    <tr>
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                        Property Details
+                      </th>
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                        User Details
+                      </th>
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                        Removal Reason
+                      </th>
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                        Status
+                      </th>
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                        Requested At
+                      </th>
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                        Actions
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                    {removalRequests.length > 0 ? (
+                      removalRequests.map((request) => (
+                        <tr key={request.id} className="hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+                          <td className="px-6 py-4">
+                            <div className="text-sm font-medium text-gray-900 dark:text-white">
+                              {request.property_title}
+                            </div>
+                            <div className="text-xs text-gray-400 dark:text-gray-500 mt-1">
+                              Property ID: {request.property_id}
+                            </div>
+                            {request.pending_homes && (
+                              <>
+                                <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                                  {request.pending_homes.city}, {request.pending_homes.country}
+                                </div>
+                                {request.pending_homes.price && (
+                                  <div className="text-xs text-gray-400 dark:text-gray-500 mt-1">
+                                    Price: ₹{request.pending_homes.price.toLocaleString()}
+                                  </div>
+                                )}
+                              </>
+                            )}
+                          </td>
+                          <td className="px-6 py-4">
+                            <div className="text-xs text-gray-400 dark:text-gray-500 mb-1">
+                              User ID: {request.user_id}
+                            </div>
+                            {request.users ? (
+                              <>
+                                <div className="text-sm font-medium text-gray-900 dark:text-white">
+                                  {request.users.name || 'Name not available'}
+                                </div>
+                                <div className="text-sm text-gray-500 dark:text-gray-400">
+                                  {request.users.email || 'Email not available'}
+                                </div>
+                                {request.users.phone && (
+                                  <div className="text-xs text-gray-400 dark:text-gray-500">
+                                    {request.users.phone}
+                                  </div>
+                                )}
+                              </>
+                            ) : (
+                              <div className="text-sm text-gray-500 dark:text-gray-400">
+                                User details not loaded
+                              </div>
+                            )}
+                          </td>
+                          <td className="px-6 py-4">
+                            <div className="text-sm text-gray-900 dark:text-white max-w-xs">
+                              <p className="line-clamp-3">{request.removal_reason}</p>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4">
+                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                              request.request_status === 'pending' 
+                                ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200'
+                                : request.request_status === 'approved'
+                                ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
+                                : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
+                            }`}>
+                              {request.request_status.charAt(0).toUpperCase() + request.request_status.slice(1)}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 text-sm text-gray-500 dark:text-gray-400">
+                            {new Date(request.created_at).toLocaleDateString('en-US', {
+                              year: 'numeric',
+                              month: 'short',
+                              day: 'numeric',
+                              hour: '2-digit',
+                              minute: '2-digit'
+                            })}
+                          </td>
+                          <td className="px-6 py-4">
+                            {request.request_status === 'pending' ? (
+                              <div className="flex space-x-2">
+                                <button
+                                  onClick={() => handleApproveRemoval(request.id, request.property_id)}
+                                  className="inline-flex items-center px-2.5 py-1.5 border border-transparent text-xs font-medium rounded shadow-sm text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
+                                >
+                                  <Check className="mr-1 h-3 w-3" />
+                                  Approve & Remove
+                                </button>
+                                <button
+                                  onClick={() => handleRejectRemoval(request.id, 'Removal request rejected by admin')}
+                                  className="inline-flex items-center px-2.5 py-1.5 border border-transparent text-xs font-medium rounded shadow-sm text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
+                                >
+                                  <X className="mr-1 h-3 w-3" />
+                                  Reject
+                                </button>
+                              </div>
+                            ) : (
+                              <span className="text-xs text-gray-500 dark:text-gray-400">
+                                {request.request_status === 'approved' ? 'Property removed' : 'Request rejected'}
+                                {request.processed_at && (
+                                  <div className="mt-1">
+                                    {new Date(request.processed_at).toLocaleDateString('en-US', {
+                                      month: 'short',
+                                      day: 'numeric',
+                                      hour: '2-digit',
+                                      minute: '2-digit'
+                                    })}
+                                  </div>
+                                )}
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan={6} className="px-6 py-8 text-center">
+                          <div className="flex flex-col items-center justify-center text-gray-400 dark:text-gray-500">
+                            <Trash2 className="h-12 w-12 mb-3 opacity-50" />
+                            <p className="text-sm">No removal requests found</p>
+                            <p className="text-xs mt-1">Property removal requests will appear here</p>
                           </div>
                         </td>
                       </tr>
