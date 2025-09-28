@@ -16,14 +16,15 @@ const VALID_CATEGORIES = [
   "Rent",
   "Apartments",
   "Lands",
+  "Commercial",
   "Under-Construction",
   "PGs and Hostels",
-  "Commercial",
+  "Trending",
 ] as const;
 
 // Create proper types from the tuples
-type ImageType = typeof VALID_IMAGE_TYPES[number];
-type CategoryType = typeof VALID_CATEGORIES[number];
+export type ImageType = typeof VALID_IMAGE_TYPES[number];
+export type CategoryType = typeof VALID_CATEGORIES[number];
 
 // File type guard for TypeScript
 const isFile = (value: unknown): value is File => {

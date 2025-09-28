@@ -12,7 +12,7 @@ import { createClientComponentClient } from "@supabase/auth-helpers-nextjs";
 import { getCurrentUser } from "@/lib/auth";
 import { useForm, Controller } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { HomeSchemaType, homeSchema } from "@/validations/homeSchema";
+import { HomeSchemaType, homeSchema, CategoryType } from "@/validations/homeSchema";
 import dynamic from 'next/dynamic';
 import "react-quill/dist/quill.snow.css";
 import {
@@ -28,8 +28,11 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Loader2, ImagePlus, ArrowRight, ArrowLeft, Home, DollarSign, ImageIcon, ListChecks, X } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 
-// Define the category names type from your categories config
-type CategoryName = typeof categories[number]['name'];
+// Use CategoryType from the schema validation
+type CategoryName = CategoryType;
+
+// Filter categories to exclude "Trending" which is not a valid property category
+const validCategories = categories.filter(category => category.name !== 'Trending');
 
 const ReactQuill = dynamic(() => import('react-quill'), {
   ssr: false,
@@ -423,7 +426,7 @@ export default function AddHomeForm() {
                 <div className="space-y-2">
                   <Label>Property Features</Label>
                   <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                    {categories.map(category => (
+                    {validCategories.map(category => (
                       <div key={category.name} className="flex items-center space-x-2">
                         <Checkbox
                           id={category.name}
