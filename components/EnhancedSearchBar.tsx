@@ -128,8 +128,8 @@ const EnhancedSearchBar: React.FC<EnhancedSearchBarProps> = ({ selectedCategory 
         }
       }
 
-      // Search by bedrooms in title
-      if (searchInputs.rooms && searchInputs.rooms.trim()) {
+      // Search by bedrooms in title (skip for commercial properties)
+      if (searchInputs.rooms && searchInputs.rooms.trim() && selectedCategoryFilter !== 'Commercial') {
         const roomCount = searchInputs.rooms.match(/\d+/)?.[0];
         if (roomCount) {
           console.log('Searching bedrooms:', roomCount);
@@ -138,6 +138,30 @@ const EnhancedSearchBar: React.FC<EnhancedSearchBarProps> = ({ selectedCategory 
           searchConditions.push(`title.ilike.%${roomCount}BR%`);
           searchConditions.push(`title.ilike.%${roomCount} bedroom%`);
         }
+      }
+
+      // Search by commercial property type
+      if (searchInputs.rooms && searchInputs.rooms.trim() && selectedCategoryFilter === 'Commercial') {
+        const roomType = searchInputs.rooms;
+        console.log('Searching commercial type:', roomType);
+        searchConditions.push(`title.ilike.%${roomType}%`);
+        searchConditions.push(`description.ilike.%${roomType}%`);
+      }
+
+      // Search for commercial property types
+      if (selectedCategoryFilter === 'Commercial') {
+        console.log('Searching commercial properties');
+        searchConditions.push(`title.ilike.%office%`);
+        searchConditions.push(`title.ilike.%shop%`);
+        searchConditions.push(`title.ilike.%retail%`);
+        searchConditions.push(`title.ilike.%warehouse%`);
+        searchConditions.push(`title.ilike.%commercial%`);
+        searchConditions.push(`title.ilike.%showroom%`);
+        searchConditions.push(`title.ilike.%mall%`);
+        searchConditions.push(`title.ilike.%plaza%`);
+        searchConditions.push(`description.ilike.%commercial%`);
+        searchConditions.push(`description.ilike.%office space%`);
+        searchConditions.push(`description.ilike.%retail space%`);
       }
 
       // Search by sqft
@@ -218,7 +242,14 @@ const EnhancedSearchBar: React.FC<EnhancedSearchBarProps> = ({ selectedCategory 
   };
   
   // Dropdown options
-  const priceRanges = [
+  const priceRanges = selectedCategoryFilter === 'Commercial' ? [
+    { label: "₹50L - ₹1Cr", value: "5000000-10000000" },
+    { label: "₹1Cr - ₹2Cr", value: "10000000-20000000" },
+    { label: "₹2Cr - ₹5Cr", value: "20000000-50000000" },
+    { label: "₹5Cr - ₹10Cr", value: "50000000-100000000" },
+    { label: "₹10Cr - ₹25Cr", value: "100000000-250000000" },
+    { label: "₹25Cr+", value: "250000000+" }
+  ] : [
     { label: "₹25L - ₹45L", value: "2500000-4500000" },
     { label: "₹45L - ₹65L", value: "4500000-6500000" },
     { label: "₹65L - ₹85L", value: "6500000-8500000" },
@@ -229,7 +260,13 @@ const EnhancedSearchBar: React.FC<EnhancedSearchBarProps> = ({ selectedCategory 
     { label: "₹1.65Cr+", value: "16500000+" }
   ];
 
-  const roomOptions = [
+  const roomOptions = selectedCategoryFilter === 'Commercial' ? [
+    { label: "Office Space", value: "office" },
+    { label: "Retail Shop", value: "retail" },
+    { label: "Warehouse", value: "warehouse" },
+    { label: "Showroom", value: "showroom" },
+    { label: "Mall Space", value: "mall" }
+  ] : [
     { label: "1 Bedroom", value: "1" },
     { label: "2 Bedrooms", value: "2" },
     { label: "3 Bedrooms", value: "3" },
@@ -237,7 +274,14 @@ const EnhancedSearchBar: React.FC<EnhancedSearchBarProps> = ({ selectedCategory 
     { label: "5+ Bedrooms", value: "5" }
   ];
 
-  const sqftOptions = [
+  const sqftOptions = selectedCategoryFilter === 'Commercial' ? [
+    { label: "500-1000 sqft", value: "500-1000" },
+    { label: "1000-2000 sqft", value: "1000-2000" },
+    { label: "2000-5000 sqft", value: "2000-5000" },
+    { label: "5000-10000 sqft", value: "5000-10000" },
+    { label: "10000-25000 sqft", value: "10000-25000" },
+    { label: "25000+ sqft", value: "25000+" }
+  ] : [
     { label: "500-800 sqft", value: "500-800" },
     { label: "800-1200 sqft", value: "800-1200" },
     { label: "1200-1500 sqft", value: "1200-1500" },
@@ -563,17 +607,17 @@ const EnhancedSearchBar: React.FC<EnhancedSearchBarProps> = ({ selectedCategory 
                         </div>
                       </div>
 
-                      {/* Bedrooms */}
+                      {/* Bedrooms / Property Type */}
                       <div className="flex flex-col group">
                         <label className="text-xs sm:text-sm font-semibold text-gray-700 mb-1 sm:mb-2 flex items-center gap-1 sm:gap-2">
                           <FiGrid className="h-3 w-3 sm:h-4 sm:w-4 text-purple-500" />
-                          Bedrooms
+                          {selectedCategoryFilter === 'Commercial' ? 'Property Type' : 'Bedrooms'}
                         </label>
                         <div className="relative dropdown-container">
                           <div className="relative bg-white/90 backdrop-blur-sm border border-gray-200/50 rounded-lg overflow-hidden shadow-sm group-hover:shadow-md transition-all duration-300">
                             <input
                               type="text"
-                              placeholder="Select Bedrooms"
+                              placeholder={selectedCategoryFilter === 'Commercial' ? "Select Property Type" : "Select Bedrooms"}
                               className="w-full py-1.5 sm:py-3 px-2 sm:px-4 pr-6 sm:pr-10 text-gray-900 placeholder-gray-400 focus:outline-none bg-transparent cursor-pointer text-xs sm:text-sm font-medium"
                               value={searchInputs.rooms ? roomOptions.find(r => r.value === searchInputs.rooms)?.label || searchInputs.rooms : ""}
                               readOnly

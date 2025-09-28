@@ -18,7 +18,7 @@ const VALID_CATEGORIES = [
   "Lands",
   "Under-Construction",
   "PGs and Hostels",
-  "Trending",
+  "Commercial",
 ] as const;
 
 // Create proper types from the tuples

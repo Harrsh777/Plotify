@@ -614,7 +614,7 @@ const DashboardPage: React.FC = () => {
                     </h1>
                     <div className="flex items-center space-x-2 mt-1">
                       <HiSparkles className="text-yellow-400 text-lg" />
-                      <p className="text-purple-200">Welcome back, {user?.name || 'User'}!</p>
+                      <p className="text-purple-200">Welcome, {user?.name || 'User'}!</p>
                       <HiSparkles className="text-yellow-400 text-lg" />
                     </div>
                   </motion.div>
@@ -831,7 +831,7 @@ const DashboardPage: React.FC = () => {
                     </div>
                         <div>
                           <h2 className="text-3xl font-bold bg-gradient-to-r from-white via-yellow-200 to-white bg-clip-text text-transparent">
-                            Welcome back to The Plotify!
+                            Welcome to The Plotify!
                           </h2>
                           <p className="text-purple-100 text-lg mt-2">
                             Hello {user?.name || 'User'}, ready to manage your real estate journey?
