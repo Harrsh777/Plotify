@@ -217,7 +217,7 @@ export default function AuthModal({
             alignItems: 'center',
             justifyContent: 'center'
           }}
-          onClick={handleClose}
+          onClick={() => handleClose()}
         >
           <div 
             className="w-full max-w-md md:max-w-lg max-h-[90vh] rounded-2xl overflow-hidden border-0 shadow-2xl bg-white"

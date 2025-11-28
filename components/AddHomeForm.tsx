@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { countries } from "@/config/countries";
@@ -26,6 +26,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Loader2, ImagePlus, ArrowRight, ArrowLeft, Home, DollarSign, ImageIcon, ListChecks, X } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { nearbyFeatureOptions } from "@/config/nearbyFeatures";
+import { AnimatePresence, motion } from "framer-motion";
 
 // Use CategoryType from the schema validation
 type CategoryName = CategoryType;
@@ -56,6 +57,14 @@ const buildAutoDescription = (formValues: HomeSchemaType) => {
     : "";
 
   return `${locationPhrase}${featuresPhrase}${pricingPhrase}`.replace(/\s+/g, " ").trim();
+};
+
+const stepLabels = ["Basic Info", "Pricing", "Images", "Amenities"];
+
+const stepVariants = {
+  initial: { opacity: 0, y: 16 },
+  animate: { opacity: 1, y: 0 },
+  exit: { opacity: 0, y: -16 },
 };
 
 export default function AddHomeForm() {
@@ -111,6 +120,13 @@ export default function AddHomeForm() {
 
   const watchCategories = watch("categories");
   const watchNearbyFeatures = watch("nearbyFeatures") || [];
+  const formSectionRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (formSectionRef.current) {
+      formSectionRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [currentStep]);
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
@@ -233,23 +249,27 @@ export default function AddHomeForm() {
     <div className="max-w-4xl mx-auto px-4 py-8">
       <ToastContainer position="top-center" autoClose={3000} />
       
-      <div className="mb-8">
+      <div className="mb-8 space-y-3">
         <Progress value={progress} className="h-2" />
-        <div className="flex justify-between mt-4">
+        <div className="flex justify-between mt-2 sm:mt-4">
           {[1, 2, 3, 4].map(step => (
-            <div key={step} className={`text-center ${currentStep >= step ? "text-brand" : "text-gray-500"}`}>
-              {step === 1 && <Home className="mx-auto mb-1" size={20} />}
-              {step === 2 && <DollarSign className="mx-auto mb-1" size={20} />}
-              {step === 3 && <ImageIcon className="mx-auto mb-1" size={20} />}
-              {step === 4 && <ListChecks className="mx-auto mb-1" size={20} />}
-              <span className="text-sm">
-                {step === 1 && "Basic Info"}
-                {step === 2 && "Pricing"}
-                {step === 3 && "Images"}
-                {step === 4 && "Features"}
+            <div
+              key={step}
+              className={`flex flex-col items-center text-center ${currentStep >= step ? "text-brand" : "text-gray-400"}`}
+            >
+              {step === 1 && <Home className="mb-1 h-5 w-5 sm:h-6 sm:w-6" />}
+              {step === 2 && <DollarSign className="mb-1 h-5 w-5 sm:h-6 sm:w-6" />}
+              {step === 3 && <ImageIcon className="mb-1 h-5 w-5 sm:h-6 sm:w-6" />}
+              {step === 4 && <ListChecks className="mb-1 h-5 w-5 sm:h-6 sm:w-6" />}
+              <span className="text-xs font-medium sm:text-sm">
+                {stepLabels[step - 1]}
               </span>
             </div>
           ))}
+        </div>
+        <div className="flex items-center justify-between text-sm text-gray-600 sm:hidden">
+          <span>Step {currentStep} of 4</span>
+          <span>{stepLabels[currentStep - 1]}</span>
         </div>
       </div>
 
@@ -269,10 +289,19 @@ export default function AddHomeForm() {
           </CardDescription>
         </CardHeader>
 
-        <CardContent>
-          <form onSubmit={handleSubmit(submitProperty)}>
-            {currentStep === 1 && (
-              <div className="grid gap-6">
+        <CardContent ref={formSectionRef} className="p-4 sm:p-6">
+          <form onSubmit={handleSubmit(submitProperty)} className="space-y-6">
+            <AnimatePresence mode="wait">
+              {currentStep === 1 && (
+                <motion.div
+                  key="step-1"
+                  variants={stepVariants}
+                  initial="initial"
+                  animate="animate"
+                  exit="exit"
+                  transition={{ duration: 0.25 }}
+                  className="grid gap-6"
+                >
                 <div className="space-y-2">
                   <Label>Property Title*</Label>
                   <Controller
@@ -285,7 +314,7 @@ export default function AddHomeForm() {
                   {errors.title && <p className="text-red-500 text-sm">{errors.title.message}</p>}
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                   <div className="space-y-2">
                     <Label>Country*</Label>
                     <Controller
@@ -333,14 +362,22 @@ export default function AddHomeForm() {
                     {errors.city && <p className="text-red-500 text-sm">{errors.city.message}</p>}
                   </div>
                 </div>
-              </div>
-            )}
+                </motion.div>
+              )}
 
-            {currentStep === 2 && (
-              <div className="grid gap-6">
-                <div className="grid grid-cols-2 gap-4">
+              {currentStep === 2 && (
+                <motion.div
+                  key="step-2"
+                  variants={stepVariants}
+                  initial="initial"
+                  animate="animate"
+                  exit="exit"
+                  transition={{ duration: 0.25 }}
+                  className="grid gap-6"
+                >
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
-                    <Label>Price*</Label>
+                    <Label>Price (USD)*</Label>
                     <div className="relative">
                       <span className="absolute left-3 top-2.5">$</span>
                       <Controller
@@ -383,11 +420,11 @@ export default function AddHomeForm() {
                       Pick all the surroundings that apply. We will craft a compelling description based on your selection.
                     </p>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {nearbyFeatureOptions.map((feature) => (
                       <div
                         key={feature.value}
-                        className="flex items-start space-x-3 rounded-xl border border-gray-200 p-3 hover:border-blue-400 transition-colors"
+                        className="flex items-start space-x-3 rounded-2xl border border-gray-200 p-4 shadow-sm hover:border-blue-500 hover:shadow transition-colors bg-white/80"
                       >
                         <Checkbox
                           id={feature.value}
@@ -413,11 +450,19 @@ export default function AddHomeForm() {
                     ))}
                   </div>
                 </div>
-              </div>
-            )}
+                </motion.div>
+              )}
 
-            {currentStep === 3 && (
-              <div className="space-y-6">
+              {currentStep === 3 && (
+                <motion.div
+                  key="step-3"
+                  variants={stepVariants}
+                  initial="initial"
+                  animate="animate"
+                  exit="exit"
+                  transition={{ duration: 0.25 }}
+                  className="space-y-6"
+                >
                 <div className="space-y-2">
                   <Label>Property Photos*</Label>
                   <div className="border-2 border-dashed rounded-lg p-6 text-center">
@@ -438,7 +483,7 @@ export default function AddHomeForm() {
                 </div>
 
                 {imagePreviews.length > 0 && (
-                  <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
                     {imagePreviews.map(({ preview }, index) => (
                       <div key={index} className="relative group">
                         <img
@@ -457,11 +502,19 @@ export default function AddHomeForm() {
                     ))}
                   </div>
                 )}
-              </div>
-            )}
+                </motion.div>
+              )}
 
-            {currentStep === 4 && (
-              <div className="space-y-6">
+              {currentStep === 4 && (
+                <motion.div
+                  key="step-4"
+                  variants={stepVariants}
+                  initial="initial"
+                  animate="animate"
+                  exit="exit"
+                  transition={{ duration: 0.25 }}
+                  className="space-y-6"
+                >
                 <div className="space-y-2">
                   <Label>Property Features</Label>
                   <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
@@ -485,22 +538,23 @@ export default function AddHomeForm() {
                     ))}
                   </div>
                 </div>
-              </div>
-            )}
+                </motion.div>
+              )}
+            </AnimatePresence>
           </form>
         </CardContent>
 
-        <CardFooter className="flex justify-between">
+        <CardFooter className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           {currentStep > 1 ? (
-            <Button variant="outline" onClick={prevStep}>
+            <Button variant="outline" onClick={prevStep} className="w-full sm:w-auto">
               <ArrowLeft className="mr-2 h-4 w-4" /> Previous
             </Button>
           ) : (
-            <div />
+            <div className="w-full sm:w-auto" />
           )}
 
           {currentStep < 4 ? (
-            <Button onClick={nextStep}>
+            <Button onClick={nextStep} className="w-full sm:w-auto">
               Next <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           ) : (
@@ -508,7 +562,7 @@ export default function AddHomeForm() {
               type="submit"
               onClick={handleSubmit(submitProperty)}
               disabled={loading}
-              className="bg-green-600 hover:bg-green-700"
+              className="w-full bg-green-600 hover:bg-green-700 sm:w-auto"
             >
               {loading ? (
                 <>
