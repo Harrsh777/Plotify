@@ -255,7 +255,7 @@ export default function AuthModal({
                     <motion.button
                       whileHover={{ rotate: 90 }}
                       whileTap={{ scale: 0.9 }}
-                      onClick={handleClose}
+                      onClick={() => handleClose()}
                       className="rounded-full p-2 hover:bg-gray-100 transition-all duration-200"
                       aria-label="Close"
                     >
