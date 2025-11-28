@@ -30,10 +30,12 @@ import HomePageWrapper from "@/components/HomePageWrapper";
 
 export default async function Home({ searchParams }: { searchParams?: { [key: string]: string | undefined } }) {
   const supabase = createServerComponentClient({ cookies });
+  const MIN_CREATED_AT = "2025-05-05";
 
   const query = supabase
     .from("homes")
-    .select("id, images, title, country, city, price, user_id");
+    .select("id, images, title, country, city, price, user_id, created_at")
+    .gte("created_at", MIN_CREATED_AT);
 
   if (searchParams?.country) {
     query.ilike("country", `%${searchParams?.country}%`);
@@ -64,7 +66,7 @@ export default async function Home({ searchParams }: { searchParams?: { [key: st
 
   const trendingQuery = supabase
     .from("homes")
-    .select("id, images, title, country, city, price, user_id")
+    .select("id, images, title, country, city, price, user_id, created_at")
     .contains("categories", ["Trending"]);
 
   const { data: trendingHomes } = await trendingQuery;
@@ -87,7 +89,7 @@ export default async function Home({ searchParams }: { searchParams?: { [key: st
 
   const underConstructionQuery = supabase
     .from("homes")
-    .select("id, images, title, country, city, price, user_id")
+    .select("id, images, title, country, city, price, user_id, created_at")
     .contains("categories", ["Under-Construction"]);
 
   const { data: underConstructionHomes } = await underConstructionQuery;

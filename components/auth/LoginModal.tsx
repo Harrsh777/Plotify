@@ -15,20 +15,34 @@ import { motion, AnimatePresence } from "framer-motion";
 import { registerUser, loginUser, logoutUser, getCurrentUser } from "@/lib/auth";
 import UserDashboard from '../UserDashboard';
 
-export default function AuthModal({ 
-  initialTab = "login", 
-  onClose 
-}: { 
+type AuthModalProps = {
   initialTab?: "login" | "register";
   onClose?: () => void;
-}) {
-  const [open, setOpen] = useState<boolean>(false);
+  autoOpen?: boolean;
+  hideTriggerButton?: boolean;
+  postLoginRedirect?: string;
+};
+
+export default function AuthModal({ 
+  initialTab = "login", 
+  onClose,
+  autoOpen = false,
+  hideTriggerButton = false,
+  postLoginRedirect
+}: AuthModalProps) {
+  const [open, setOpen] = useState<boolean>(autoOpen);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<"login" | "register">(initialTab);
   const [user, setUser] = useState<any>(null);
   const [showDashboard, setShowDashboard] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
   const router = useRouter();
+
+  useEffect(() => {
+    if (autoOpen) {
+      setOpen(true);
+    }
+  }, [autoOpen]);
 
   // Check if user is signed in
   useEffect(() => {
@@ -96,19 +110,36 @@ export default function AuthModal({
     resolver: yupResolver(registerSchema),
   });
 
+  const resetForms = () => {
+    resetLogin();
+    resetSignup();
+  };
+
+  const handleClose = (skipCallback = false) => {
+    setOpen(false);
+    resetForms();
+    if (!skipCallback && onClose) {
+      onClose();
+    }
+  };
+
+  const handlePostAuthNavigation = () => {
+    if (postLoginRedirect) {
+      router.push(postLoginRedirect);
+    }
+    router.refresh();
+  };
+
   const onLoginSubmit = async (payload: loginType) => {
     setIsLoading(true);
     try {
       const result = await loginUser(payload.email, payload.password);
       
       if (result.success) {
-        setOpen(false);
-        resetLogin();
-        router.refresh();
+        setUser(result.user);
         toast.success("Logged in successfully!", { theme: "colored" });
-        if (onClose) {
-          onClose();
-        }
+        handleClose(true);
+        handlePostAuthNavigation();
       } else {
         toast.error(result.error || "Login failed", { theme: "colored" });
       }
@@ -126,14 +157,9 @@ export default function AuthModal({
       
       if (result.success) {
         toast.success("Registration successful! You are now logged in.", { theme: "colored" });
-        setOpen(false);
         setUser(result.user);
-        resetSignup();
-        // Refresh the page to update UI
-        window.location.reload();
-        if (onClose) {
-          onClose();
-        }
+        handleClose(true);
+        handlePostAuthNavigation();
       } else {
         toast.error(result.error || "Registration failed", { theme: "colored" });
       }
@@ -142,11 +168,6 @@ export default function AuthModal({
     } finally {
       setIsLoading(false);
     }
-  };
-
-  const resetForms = () => {
-    resetLogin();
-    resetSignup();
   };
 
   // Don't render until mounted to prevent hydration mismatch
@@ -163,20 +184,22 @@ export default function AuthModal({
         progressClassName="bg-gradient-to-r from-blue-500 to-purple-500"
       />
       
-      <motion.button
-        whileHover={{ scale: 1.05 }}
-        whileTap={{ scale: 0.95 }}
-        className={`px-6 py-3 rounded-xl font-semibold text-white shadow-lg transition-all duration-300 ${
-          user 
-            ? "bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 hover:shadow-xl"
-            : (initialTab === "login"
-              ? "bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 hover:shadow-xl"
-              : "bg-gradient-to-r from-green-500 to-teal-500 hover:from-green-600 hover:to-teal-600 hover:shadow-xl")
-        }`}
-        onClick={() => user ? router.push('/dashboard') : setOpen(true)}
-      >
-        {user ? "Dashboard" : (initialTab === "login" ? "New User?" : "Join Plotify")}
-      </motion.button>
+      {!hideTriggerButton && (
+        <motion.button
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
+          className={`px-6 py-3 rounded-xl font-semibold text-white shadow-lg transition-all duration-300 ${
+            user 
+              ? "bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 hover:shadow-xl"
+              : (initialTab === "login"
+                ? "bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 hover:shadow-xl"
+                : "bg-gradient-to-r from-green-500 to-teal-500 hover:from-green-600 hover:to-teal-600 hover:shadow-xl")
+          }`}
+          onClick={() => user ? router.push('/dashboard') : setOpen(true)}
+        >
+          {user ? "Dashboard" : (initialTab === "login" ? "New User?" : "Join Plotify")}
+        </motion.button>
+      )}
 
       {/* Custom Modal */}
       {open && (
@@ -194,16 +217,10 @@ export default function AuthModal({
             alignItems: 'center',
             justifyContent: 'center'
           }}
-          onClick={() => {
-            setOpen(false);
-            resetForms();
-            if (onClose) {
-              onClose();
-            }
-          }}
+          onClick={handleClose}
         >
           <div 
-            className="w-full max-w-lg rounded-2xl overflow-hidden p-0 border-0 shadow-2xl bg-white"
+            className="w-full max-w-md md:max-w-lg max-h-[90vh] rounded-2xl overflow-hidden border-0 shadow-2xl bg-white"
             onClick={(e) => e.stopPropagation()}
           >
           <AnimatePresence mode="wait">
@@ -214,14 +231,14 @@ export default function AuthModal({
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.3, ease: "easeInOut" }}
             >
-              <div className="relative">
+              <div className="relative flex flex-col h-full">
                 {/* Background gradient */}
                 <div className="absolute inset-0 bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 opacity-80"></div>
                 
                 {/* Modal content */}
-                <div className="relative bg-white/90 backdrop-blur-lg">
+                <div className="relative bg-white/90 backdrop-blur-lg flex flex-col max-h-[90vh]">
                   {/* Header */}
-                  <div className="flex justify-between items-center p-6 border-b border-gray-100">
+                  <div className="flex justify-between items-center p-5 md:p-6 border-b border-gray-100">
                     <div>
                       <h2 className="text-3xl font-bold text-gray-800">
                         Welcome to <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600">Plotify</span>
@@ -238,13 +255,7 @@ export default function AuthModal({
                     <motion.button
                       whileHover={{ rotate: 90 }}
                       whileTap={{ scale: 0.9 }}
-                      onClick={() => {
-                        setOpen(false);
-                        resetForms();
-                        if (onClose) {
-                          onClose();
-                        }
-                      }}
+                      onClick={handleClose}
                       className="rounded-full p-2 hover:bg-gray-100 transition-all duration-200"
                       aria-label="Close"
                     >
@@ -295,7 +306,7 @@ export default function AuthModal({
                   </div>
                   
                   {/* Form content */}
-                  <div className="p-8">
+                  <div className="p-6 md:p-8 overflow-y-auto max-h-[60vh]">
                     {activeTab === "login" ? (
                       <>
                         <form onSubmit={handleLoginSubmit(onLoginSubmit)} className="space-y-6">

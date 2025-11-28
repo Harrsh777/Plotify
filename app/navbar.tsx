@@ -217,7 +217,7 @@ const Naavbar = () => {
               </div>
             </div>
           ) : (
-            <AuthModal />
+            <AuthModal postLoginRedirect="/" />
           )}
         </div>
 
@@ -322,7 +322,7 @@ const Naavbar = () => {
 
           {!user && (
             <div className="my-2">
-              <AuthModal />
+              <AuthModal postLoginRedirect="/" />
             </div>
           )}
 

@@ -77,85 +77,100 @@ export default function SignupModal() {
       {/* Custom Modal */}
       {open && (
         <div 
-          className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+          className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 overflow-y-auto"
           onClick={handleClose}
         >
           <div 
-            className="w-full max-w-md rounded-2xl overflow-hidden p-0 border-0 shadow-2xl bg-white mx-4"
+            className="w-full max-w-md rounded-2xl overflow-hidden border-0 shadow-2xl bg-white my-8"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="relative">
               <div className="absolute inset-0 bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 opacity-80"></div>
-              <div className="relative bg-white/90 backdrop-blur-lg">
-                <div className="flex justify-between items-center p-6 border-b border-gray-100">
-                  <h2 className="text-2xl font-bold text-gray-800">Sign up</h2>
+              <div className="relative bg-white/90 backdrop-blur-lg max-h-[calc(100vh-4rem)] overflow-y-auto">
+                <div className="flex justify-between items-center px-6 py-4 border-b border-gray-100 sticky top-0 bg-white/95 backdrop-blur-lg z-10">
+                  <h2 className="text-xl font-bold text-gray-800">Sign up</h2>
                   <button
                     onClick={handleClose}
-                    className="rounded-full p-2 hover:bg-gray-100 transition-all duration-200"
+                    className="rounded-full p-1.5 hover:bg-gray-100 transition-all duration-200"
                     aria-label="Close"
                   >
                     <X className="h-5 w-5 text-gray-500 hover:text-gray-700" />
                   </button>
                 </div>
-                <div className="p-6">
-                  <form onSubmit={handleSubmit(onSubmit)}>
-                    <h1 className="text-lg font-bold mb-5">Welcome to The Plotify</h1>
-                    <div className="mt-5">
-                      <Label htmlFor="name">Name</Label>
+                <div className="px-6 py-5">
+                  <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+                    <h1 className="text-base font-semibold text-gray-800">Welcome to The Plotify</h1>
+                    
+                    <div className="space-y-1">
+                      <Label htmlFor="name" className="text-sm font-medium">Name</Label>
                       <Input
                         placeholder="Enter your name"
                         id="name"
+                        className="h-10"
                         {...register("name")}
                       />
-                      <span className="text-red-400">{errors.name?.message}</span>
+                      {errors.name?.message && (
+                        <span className="text-red-500 text-xs block">{errors.name.message}</span>
+                      )}
                     </div>
-                    <div className="mt-5">
-                      <Label htmlFor="email">Email</Label>
+                    
+                    <div className="space-y-1">
+                      <Label htmlFor="email" className="text-sm font-medium">Email</Label>
                       <Input
                         type="email"
                         placeholder="Enter your email"
                         id="email"
+                        className="h-10"
                         {...register("email")}
                       />
-                      <span className="text-red-400">
-                        {errors.email?.message}
-                      </span>
+                      {errors.email?.message && (
+                        <span className="text-red-500 text-xs block">{errors.email.message}</span>
+                      )}
                     </div>
-                    <div className="mt-5">
-                      <Label htmlFor="password">Password</Label>
+                    
+                    <div className="space-y-1">
+                      <Label htmlFor="password" className="text-sm font-medium">Password</Label>
                       <Input
                         placeholder="Enter your password"
                         type="password"
                         id="password"
+                        className="h-10"
                         {...register("password")}
                       />
-                      <span className="text-red-400">
-                        {errors.password?.message}
-                      </span>
+                      {errors.password?.message && (
+                        <span className="text-red-500 text-xs block">{errors.password.message}</span>
+                      )}
                     </div>
-                    <div className="mt-5">
-                      <Label htmlFor="cpassword">Confirm Password</Label>
+                    
+                    <div className="space-y-1">
+                      <Label htmlFor="cpassword" className="text-sm font-medium">Confirm Password</Label>
                       <Input
                         placeholder="Confirm your password"
                         type="password"
                         id="cpassword"
+                        className="h-10"
                         {...register("password_confirmation")}
                       />
-                      <span className="text-red-400">
-                        {errors.password_confirmation?.message}
-                      </span>
+                      {errors.password_confirmation?.message && (
+                        <span className="text-red-500 text-xs block">{errors.password_confirmation.message}</span>
+                      )}
                     </div>
-                    <div className="mt-5">
-                      <Button 
-                        className="w-full bg-brand"
-                        disabled={isLoading}
-                        type="submit"
-                      >
-                        {isLoading ? "Signing up..." : "Continue"}
-                      </Button>
-                    </div>
-                    <div className="text-center py-2 text-lg font-bold text-black">
-                      -- OR --
+                    
+                    <Button 
+                      className="w-full bg-brand h-10"
+                      disabled={isLoading}
+                      type="submit"
+                    >
+                      {isLoading ? "Signing up..." : "Continue"}
+                    </Button>
+                    
+                    <div className="relative py-3">
+                      <div className="absolute inset-0 flex items-center">
+                        <div className="w-full border-t border-gray-200"></div>
+                      </div>
+                      <div className="relative flex justify-center text-sm">
+                        <span className="px-2 bg-white text-gray-500 font-medium">OR</span>
+                      </div>
                     </div>
                   </form>
                   <SocialAuth />
