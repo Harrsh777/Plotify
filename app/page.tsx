@@ -30,7 +30,7 @@ import HomePageWrapper from "@/components/HomePageWrapper";
 
 export default async function Home({ searchParams }: { searchParams?: { [key: string]: string | undefined } }) {
   const supabase = createServerComponentClient({ cookies });
-  const MIN_CREATED_AT = "2025-05-05";
+  const MIN_CREATED_AT = "2025-07-07";
 
   const query = supabase
     .from("homes")
