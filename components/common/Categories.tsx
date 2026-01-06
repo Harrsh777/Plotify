@@ -27,39 +27,14 @@ export default function Categories() {
 
   return (
     <div className="w-full">
-      {/* Full width main container with no horizontal margin */}
-      <div className="w-full
-  z-10 mb-4 sm:mb-6 md:mb-10 -mt-[6cm]
-  relative">
-
-        {/* Centered Search Bar */}
-        <div className="flex justify-center px-2 pt-3 pb-3 md:px-6 md:pt-8 md:pb-6">
-          <div className="w-full max-w-7xl px-4">
+      {/* Floating Search Bar Container */}
+      <div className="w-full z-10 mb-8 -mt-[75.6px] md:mt-0 md:absolute md:top-[575px] left-0 right-0">
+        {/* Centered Search Bar - Floating Card Style */}
+        <div className="flex justify-center px-4 pt-4 pb-4">
+          <div className="w-full max-w-6xl">
             <EnhancedSearchBar selectedCategory={cat} />
           </div>
         </div>
-
-        {/* Text Section - Visible on all devices */}
-        <div className="w-full max-w-6xl px-4 mx-auto flex flex-col md:flex-row items-start md:items-center justify-between py-6 md:py-8 gap-4 md:gap-6">
-          <div className="flex-1 text-left">
-            <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold text-gray-900 leading-tight">
-              <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-purple-600">
-                Handpicked
-              </span>
-              <br className="hidden sm:block" />
-              Properties
-            </h2>
-          </div>
-
-          <div className="flex-1 text-left md:text-right max-w-md md:max-w-lg">
-            <p className="text-gray-600 text-sm md:text-base leading-relaxed">
-              Browse our exclusive selection of top-rated properties. From modern apartments 
-              to spacious family homes, we have something to suit every lifestyle and budget.
-            </p>
-          </div>
-        </div>
-
-        
       </div>
     </div>
   );

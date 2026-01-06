@@ -2,13 +2,16 @@
 
 import { useState, useEffect } from 'react';
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
-import { Home, User, CreditCard, ChevronDown, Search, Filter, Sun, Moon, Trash2, Plus, Lock, Mail, Image as ImageIcon, Check, X, ArrowLeft } from 'lucide-react';
+import { Home, User, CreditCard, ChevronDown, Search, Filter, Sun, Moon, Trash2, Plus, Lock, Mail, Image as ImageIcon, Check, X, ArrowLeft, BarChart3, Archive } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { Database } from '@/lib/supabase';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import Image from 'next/image';
 
-type Home = Database['public']['Tables']['homes']['Row'];
+type Home = Database['public']['Tables']['homes']['Row'] & {
+  archived_at?: string | null;
+};
 type Subscription = Database['public']['Tables']['subscriptions']['Row'];
 type UserProfile = Database['public']['Tables']['users']['Row'];
 type Contact = Database['public']['Tables']['contacts']['Row'];
@@ -94,15 +97,17 @@ function PasswordProtection({ onAuthenticate }: { onAuthenticate: () => void }) 
 }
 
 export default function AdminPanel() {
+  const router = useRouter();
   const supabase = createClientComponentClient<Database>();
   const [authenticated, setAuthenticated] = useState(false);
-  const [activeTab, setActiveTab] = useState<'homes' | 'subscriptions' | 'users' | 'contacts' | 'pending' | 'removals'>('homes');
+  const [activeTab, setActiveTab] = useState<'homes' | 'subscriptions' | 'users' | 'contacts' | 'pending' | 'removals' | 'archived'>('homes');
   const [darkMode, setDarkMode] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   
   // Data states
   const [homes, setHomes] = useState<Home[]>([]);
+  const [archivedHomes, setArchivedHomes] = useState<Home[]>([]);
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [contacts, setContacts] = useState<Contact[]>([]);
@@ -160,8 +165,18 @@ export default function AdminPanel() {
             const { data: homesData } = await supabase
               .from('homes')
               .select('*')
-              .ilike('title', `%${searchQuery}%`);
+              .ilike('title', `%${searchQuery}%`)
+              .is('archived_at', null); // Only show non-archived homes
             setHomes(homesData || []);
+            break;
+          case 'archived':
+            const { data: archivedHomesData } = await supabase
+              .from('homes')
+              .select('*')
+              .ilike('title', `%${searchQuery}%`)
+              .not('archived_at', 'is', null) // Only show archived homes
+              .order('archived_at', { ascending: false });
+            setArchivedHomes(archivedHomesData || []);
             break;
           case 'pending':
             // Get all pending homes (pending, approved, rejected) with user details
@@ -416,6 +431,108 @@ export default function AdminPanel() {
     );
   };
 
+  // Archive a home
+  const handleArchiveHome = async (homeId: number, homeTitle: string) => {
+    toast.info(
+      <div className="p-4">
+        <h3 className="font-medium text-gray-900 dark:text-white mb-2">Do you want to archive?</h3>
+        <p className="text-sm text-gray-600 dark:text-gray-300">This property will be hidden from the published homes list but not deleted. You can unarchive it later from the Archived tab.</p>
+        <div className="flex justify-end gap-3 mt-4">
+          <button
+            onClick={() => toast.dismiss()}
+            className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={async () => {
+              toast.dismiss();
+              try {
+                setLoading(true);
+                
+                // Update the home to set archived_at timestamp
+                const { error } = await supabase
+                  .from('homes')
+                  .update({ archived_at: new Date().toISOString() })
+                  .eq('id', homeId);
+
+                if (error) throw error;
+
+                // Refresh homes list (will automatically filter out archived homes)
+                const { data: homesData } = await supabase
+                  .from('homes')
+                  .select('*')
+                  .is('archived_at', null);
+                setHomes(homesData || []);
+                
+                // Also refresh archived homes if we're on that tab
+                if (activeTab === 'archived') {
+                  const { data: archivedHomesData } = await supabase
+                    .from('homes')
+                    .select('*')
+                    .not('archived_at', 'is', null)
+                    .order('archived_at', { ascending: false });
+                  setArchivedHomes(archivedHomesData || []);
+                }
+                
+                toast.success("Property archived successfully!");
+              } catch (error) {
+                console.error('Error archiving home:', error);
+                toast.error("Failed to archive property");
+              } finally {
+                setLoading(false);
+              }
+            }}
+            className="px-4 py-2 text-sm font-medium text-white bg-orange-600 rounded-lg hover:bg-orange-700 transition-colors"
+          >
+            Yes, Archive
+          </button>
+        </div>
+      </div>,
+      {
+        autoClose: false,
+        closeButton: false,
+      }
+    );
+  };
+
+  // Unarchive a home
+  const handleUnarchiveHome = async (homeId: number) => {
+    try {
+      setLoading(true);
+      
+      // Update the home to remove archived_at (set to null)
+      const { error } = await supabase
+        .from('homes')
+        .update({ archived_at: null })
+        .eq('id', homeId);
+
+      if (error) throw error;
+
+      // Refresh archived homes list
+      const { data: archivedHomesData } = await supabase
+        .from('homes')
+        .select('*')
+        .not('archived_at', 'is', null)
+        .order('archived_at', { ascending: false });
+      setArchivedHomes(archivedHomesData || []);
+      
+      // Also refresh regular homes list
+      const { data: homesData } = await supabase
+        .from('homes')
+        .select('*')
+        .is('archived_at', null);
+      setHomes(homesData || []);
+      
+      toast.success("Property unarchived successfully!");
+    } catch (error) {
+      console.error('Error unarchiving home:', error);
+      toast.error("Failed to unarchive property");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   // Delete a home from the homes table
   const handleDeleteHome = async (homeId: number) => {
     toast.info(
@@ -451,10 +568,11 @@ export default function AdminPanel() {
 
                 if (error) throw error;
 
-                // Refresh homes list
+                // Refresh homes list (filter out archived homes)
                 const { data: homesData } = await supabase
                   .from('homes')
-                  .select('*');
+                  .select('*')
+                  .is('archived_at', null);
                 setHomes(homesData || []);
                 
                 toast.success("Property deleted successfully!");
@@ -1003,6 +1121,13 @@ export default function AdminPanel() {
           </div>
           <div className="flex items-center gap-2 sm:gap-4">
             <button
+              onClick={() => router.push('/admin/analytics')}
+              className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-lg hover:from-green-700 hover:to-emerald-700 transition-colors shadow-sm"
+            >
+              <BarChart3 size={18} />
+              <span className="hidden sm:inline">Analytics</span>
+            </button>
+            <button
               onClick={() => setDarkMode(!darkMode)}
               className="p-2 rounded-full bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors"
               aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
@@ -1321,6 +1446,18 @@ export default function AdminPanel() {
               <Trash2 className="mr-2 h-4 w-4" />
               Removal Requests
             </button>
+            <button
+              onClick={() => setActiveTab('archived')}
+              className={`py-4 px-1 border-b-2 font-medium text-sm flex items-center whitespace-nowrap ${activeTab === 'archived' ? 'border-blue-500 text-blue-600 dark:text-blue-400 dark:border-blue-400' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 dark:text-gray-400 dark:hover:text-gray-300'}`}
+            >
+              <Archive className="mr-2 h-4 w-4" />
+              Archived
+              {archivedHomes.length > 0 && (
+                <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200">
+                  {archivedHomes.length}
+                </span>
+              )}
+            </button>
           </nav>
         </div>
 
@@ -1426,13 +1563,22 @@ export default function AdminPanel() {
                             {formatDate(home.created_at)}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                            <button
-                              onClick={() => handleDeleteHome(home.id)}
-                              className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300 p-1 rounded-full hover:bg-red-50 dark:hover:bg-red-900/30 transition-colors"
-                              title="Delete property"
-                            >
-                              <Trash2 size={18} />
-                            </button>
+                            <div className="flex items-center gap-2">
+                              <button
+                                onClick={() => handleArchiveHome(home.id, home.title)}
+                                className="text-orange-600 hover:text-orange-900 dark:text-orange-400 dark:hover:text-orange-300 p-1 rounded-full hover:bg-orange-50 dark:hover:bg-orange-900/30 transition-colors"
+                                title="Archive property"
+                              >
+                                <Archive size={18} />
+                              </button>
+                              <button
+                                onClick={() => handleDeleteHome(home.id)}
+                                className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300 p-1 rounded-full hover:bg-red-50 dark:hover:bg-red-900/30 transition-colors"
+                                title="Delete property"
+                              >
+                                <Trash2 size={18} />
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       ))
@@ -1991,6 +2137,71 @@ export default function AdminPanel() {
                             <Trash2 className="h-12 w-12 mb-3 opacity-50" />
                             <p className="text-sm">No removal requests found</p>
                             <p className="text-xs mt-1">Property removal requests will appear here</p>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              )}
+
+              {activeTab === 'archived' && (
+                <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                  <thead className="bg-gray-50 dark:bg-gray-700">
+                    <tr>
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                        Title
+                      </th>
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                        Location
+                      </th>
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                        Price
+                      </th>
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                        Archived At
+                      </th>
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                        Actions
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                    {archivedHomes.length > 0 ? (
+                      archivedHomes.map((home) => (
+                        <tr key={home.id} className="hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div className="text-sm font-medium text-gray-900 dark:text-white">{home.title}</div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div className="text-sm text-gray-500 dark:text-gray-400">
+                              {home.city}, {home.state}, {home.country}
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-white">
+                            {formatCurrency(home.price)}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                            {home.archived_at ? formatDate(home.archived_at) : 'N/A'}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                            <button
+                              onClick={() => handleUnarchiveHome(home.id)}
+                              className="text-green-600 hover:text-green-900 dark:text-green-400 dark:hover:text-green-300 p-1 rounded-full hover:bg-green-50 dark:hover:bg-green-900/30 transition-colors"
+                              title="Unarchive property"
+                            >
+                              <Check size={18} />
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan={5} className="px-6 py-8 text-center">
+                          <div className="flex flex-col items-center justify-center text-gray-400 dark:text-gray-500">
+                            <Archive className="h-12 w-12 mb-3 opacity-50" />
+                            <p className="text-sm">No archived properties found</p>
+                            <p className="text-xs mt-1">Archived properties will appear here</p>
                           </div>
                         </td>
                       </tr>

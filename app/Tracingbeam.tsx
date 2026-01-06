@@ -43,21 +43,6 @@ export function TracingBeamDemo() {
 
 const dummyContent = [
   {
-    title: "Find Your Dream Home",
-    badge: "Trending",
-    description: (
-      <>
-        <p>
-          Discover a curated selection of modern homes in prime locations.
-          Our platform connects buyers with properties that match their lifestyle,
-          featuring luxurious interiors, smart home integrations, and breathtaking views.
-        </p>
-      </>
-    ),
-    image:
-      "https://images.unsplash.com/photo-1572120360610-d971b9d7767c?auto=format&fit=crop&q=80&w=1500",
-  },
-  {
     title: "Invest in Future Living",
     badge: "Investment",
     description: (

@@ -37,7 +37,7 @@ export default function NavMenu() {
               </>
             ) : (
               <>
-                <AuthModal postLoginRedirect="/" />
+                <AuthModal />
                 <SignupModal />
               </>
             )}

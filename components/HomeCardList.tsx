@@ -35,13 +35,25 @@ export default function HomeCardList({ homes }: { homes: any[] | null }) {
 
   return (
     <div className="pb-12 mt-4 sm:mt-6 md:mt-8 lg:mt-10 xl:mt-12">
+      {/* Section Title */}
+      <div className="mb-8 sm:mb-10 md:mb-12 px-4 sm:px-6 lg:px-8">
+        <div className="ml-0 sm:ml-[75.6px]">
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-purple-600 mb-2">
+            Handcrafted Properties
+          </h2>
+          <p className="text-sm sm:text-base text-gray-600 max-w-2xl">
+            Discover our carefully curated selection of premium properties
+          </p>
+        </div>
+      </div>
+
       {/* General Homes Section */}
       {homes && homes.length > 0 ? (
         <motion.div
           variants={container}
           initial="hidden"
           animate="show"
-          className="grid grid-cols-2 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-[1.5cm] px-2 sm:px-4 md:px-6 lg:px-12 xl:px-16 mx-auto"
+          className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-3 sm:gap-6 md:gap-8 lg:gap-[1.5cm] px-2 sm:px-4 md:px-6 lg:px-12 xl:px-16 mx-auto"
           style={{ maxWidth: '1400px' }}
         >
           {homes.slice(0, visibleHomes).map((item) => (

@@ -1,9 +1,5 @@
 import { bytesToMB } from "@/lib/utils";
 import * as yup from "yup";
-import { nearbyFeatureOptions } from "@/config/nearbyFeatures";
-const VALID_NEARBY_FEATURES = nearbyFeatureOptions.map(
-  (feature) => feature.value
-) as string[];
 
 // Define valid image types as a tuple
 const VALID_IMAGE_TYPES = [
@@ -61,6 +57,11 @@ export const homeSchema = yup.object({
       (value) => value ? /^\d+$/.test(value) : false
     ),
 
+  description: yup.string()
+    .min(10, "Description must be at least 10 characters")
+    .max(20000, "Description cannot exceed 20,000 characters")
+    .optional(),
+
   categories: yup.array()
     .of(
       yup.string()
@@ -92,11 +93,10 @@ export const homeSchema = yup.object({
     .min(1, "You must upload at least one image")
     .max(6, "You can upload maximum 6 images")
     .required("Images are required"),
+
   nearbyFeatures: yup.array()
-    .of(
-      yup.string()
-        .oneOf(VALID_NEARBY_FEATURES)
-    )
+    .of(yup.string())
+    .optional()
     .default([]),
 });
 

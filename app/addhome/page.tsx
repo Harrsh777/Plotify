@@ -35,13 +35,18 @@ export default function AddHome() {
         // If no user, show alert first then modal
         if (!currentUser) {
           setShowAlert(true);
-          setShowAuthModal(true);
+          // Show modal after a brief delay to let user see the alert
+          setTimeout(() => {
+            setShowAuthModal(true);
+          }, 1500);
         }
       } catch (error) {
         console.error('Auth check failed:', error);
         setUser(null);
         setShowAlert(true);
-        setShowAuthModal(true);
+        setTimeout(() => {
+          setShowAuthModal(true);
+        }, 1500);
       } finally {
         setIsLoading(false);
       }
@@ -100,14 +105,12 @@ export default function AddHome() {
             <div className="w-full max-w-md">
               <AuthModal 
                 initialTab="register"
-                autoOpen
-                hideTriggerButton
-                postLoginRedirect="/addhome"
                 onClose={() => {
                   // Redirect to home if they try to close without logging in
                   window.location.href = '/';
                 }}
               />
+              
             </div>
           </div>
         )}

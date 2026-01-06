@@ -1,83 +1,69 @@
-export const nearbyFeatureOptions = [
+export interface NearbyFeature {
+  value: string;
+  label: string;
+  description: string;
+}
+
+export const nearbyFeatureOptions: NearbyFeature[] = [
+  {
+    value: "schools",
+    label: "Schools Nearby",
+    description: "Close proximity to reputable educational institutions"
+  },
+  {
+    value: "hospitals",
+    label: "Hospitals & Clinics",
+    description: "Easy access to healthcare facilities and medical centers"
+  },
+  {
+    value: "shopping",
+    label: "Shopping Malls",
+    description: "Convenient access to shopping centers and retail outlets"
+  },
   {
     value: "metro",
-    label: "Near Metro Station",
-    description: "easy access to metro connectivity for daily commuters",
+    label: "Metro Station",
+    description: "Well-connected with public transportation and metro lines"
   },
   {
-    value: "mall",
-    label: "Close to Shopping Malls",
-    description: "premium retail hubs and entertainment zones just minutes away",
+    value: "parks",
+    label: "Parks & Recreation",
+    description: "Nearby green spaces and recreational facilities"
   },
   {
-    value: "mainRoad",
-    label: "On Main Road",
-    description: "direct frontage on a main road for effortless accessibility",
+    value: "restaurants",
+    label: "Restaurants & Cafes",
+    description: "Dining options and food establishments in the vicinity"
   },
   {
-    value: "school",
-    label: "Schools Nearby",
-    description: "renowned schools and colleges within a short drive",
+    value: "banks",
+    label: "Banks & ATMs",
+    description: "Financial institutions and banking services nearby"
   },
   {
-    value: "hospital",
-    label: "Hospitals Nearby",
-    description: "multi-specialty hospitals and clinics close at hand",
+    value: "gym",
+    label: "Gym & Fitness Centers",
+    description: "Access to fitness and wellness facilities"
   },
   {
-    value: "itHub",
-    label: "Near IT/Business Hub",
-    description: "quick commute to corporate and technology hubs",
+    value: "cinema",
+    label: "Cinema & Entertainment",
+    description: "Entertainment venues and movie theaters close by"
   },
   {
-    value: "park",
-    label: "Facing Park/Greenery",
-    description: "serene park views and abundant green spaces",
+    value: "highway",
+    label: "Highway Access",
+    description: "Easy connectivity to major highways and expressways"
   },
   {
     value: "airport",
-    label: "Airport Connectivity",
-    description: "swift connectivity to the airport for frequent flyers",
+    label: "Airport Proximity",
+    description: "Convenient distance from the airport"
   },
   {
-    value: "market",
-    label: "Local Market Access",
-    description: "vibrant markets and daily conveniences within walking distance",
-  },
-  {
-    value: "publicTransport",
-    label: "Public Transport Friendly",
-    description: "multiple bus stops and ride-hailing options around the corner",
-  },
-  {
-    value: "sports",
-    label: "Sports/Recreation Clubs",
-    description: "premium clubs and fitness centers in the vicinity",
-  },
-  {
-    value: "security",
-    label: "High-Security Locality",
-    description: "well-guarded neighborhood with gated communities nearby",
-  },
-  {
-    value: "lake",
-    label: "Near Lake/Waterfront",
-    description: "scenic water bodies that elevate everyday living",
-  },
-  {
-    value: "cafes",
-    label: "Cafes & Dining",
-    description: "trendy cafes and dining spots surrounding the property",
-  },
-  {
-    value: "futureInfra",
-    label: "Upcoming Infrastructure",
-    description: "benefits from upcoming infrastructure and civic projects",
-  },
+    value: "beach",
+    label: "Beach Access",
+    description: "Close to beaches and waterfront areas"
+  }
 ] as const;
-
-export type NearbyFeatureValue = (typeof nearbyFeatureOptions)[number]["value"];
-
-
-
 
