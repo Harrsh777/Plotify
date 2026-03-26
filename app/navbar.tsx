@@ -110,57 +110,61 @@ const Naavbar = () => {
     );
   }
 
+  const isHeroStyle = pathname === "/" && !scrolled;
+
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 bg-transparent py-4">
       <div className="relative flex items-center w-full">
-        {/* Brand Name - 0.5cm from left (0.5cm ≈ 18.9px) */}
+        {/* Brand Name - 0.5cm from left; hero: light text */}
         <div className="ml-[18.9px]">
           <Link href="/">
-            <h1 className="text-lg md:text-xl font-bold text-black tracking-tight">
+            <h1 className={`text-lg md:text-xl font-bold tracking-tight transition-colors ${
+              isHeroStyle ? "text-white drop-shadow-md" : "text-black"
+            }`}>
               THE PLOTIFY
             </h1>
           </Link>
         </div>
 
-        {/* Floating Navigation Container - Centered */}
+        {/* Floating Navigation Container - Centered; hero: light links on transparent */}
         <div className="hidden lg:flex items-center absolute left-1/2 -translate-x-1/2">
-          {/* Navigation Items in White Container */}
-          <div className="bg-white rounded-lg px-3 py-2 flex items-center gap-1 shadow-sm border border-gray-200">
+          <div className={
+            isHeroStyle
+              ? "rounded-lg px-3 py-2 flex items-center gap-1"
+              : "bg-white rounded-lg px-3 py-2 flex items-center gap-1 shadow-sm border border-gray-200"
+          }>
             <Link 
               href="/"
               className={`px-4 py-2 rounded-lg font-medium text-sm transition-all ${
-                isActive('/')
-                  ? 'bg-black text-white'
-                  : 'text-black hover:bg-gray-200'
+                isHeroStyle
+                  ? (isActive('/') ? 'text-white font-semibold' : 'text-white/90 hover:text-white')
+                  : (isActive('/') ? 'bg-black text-white' : 'text-black hover:bg-gray-200')
               }`}
             >
               Home
             </Link>
-
             <Link 
               href="addhome"
-              className="px-4 py-2 rounded-lg font-medium text-sm text-black hover:bg-black hover:text-white transition-all"
+              className={`px-4 py-2 rounded-lg font-medium text-sm transition-all ${
+                isHeroStyle ? 'text-white/90 hover:text-white' : 'text-black hover:bg-black hover:text-white'
+              }`}
             >
               Post your Property
             </Link>
-
             <Link 
               href="/aboutus"
               className={`px-4 py-2 rounded-lg font-medium text-sm transition-all ${
-                isActive('/aboutus')
-                  ? 'bg-black text-white'
-                  : 'text-black hover:bg-gray-200'
+                isHeroStyle
+                  ? (isActive('/aboutus') ? 'text-white font-semibold' : 'text-white/90 hover:text-white')
+                  : (isActive('/aboutus') ? 'bg-black text-white' : 'text-black hover:bg-gray-200')
               }`}
             >
               About Us
             </Link>
-
             <Link 
               href="/contact"
               className={`px-4 py-2 rounded-lg font-medium text-sm transition-all ${
-                isActive('/contact')
-                  ? 'bg-black text-white'
-                  : 'text-black hover:bg-black hover:text-white'
+                isHeroStyle ? 'text-white/90 hover:text-white' : (isActive('/contact') ? 'bg-black text-white' : 'text-black hover:bg-black hover:text-white')
               }`}
             >
               Contact
@@ -168,28 +172,29 @@ const Naavbar = () => {
           </div>
         </div>
 
-        {/* Right Side Buttons - Separate from Floating Navbar (desktop) */}
+        {/* Right Side Buttons - hero: white/light */}
         <div className="hidden lg:flex items-center gap-3 ml-auto mr-[37.8px]">
-          {/* Contact/Headphone Button */}
           <Link
             href="/contact"
-            className="flex items-center justify-center w-10 h-10 rounded-full bg-white border border-gray-300 text-black hover:bg-gray-50 transition-all"
+            className={`flex items-center justify-center w-10 h-10 rounded-full border transition-all ${
+              isHeroStyle ? "border-white/40 text-white hover:bg-white/10" : "bg-white border-gray-300 text-black hover:bg-gray-50"
+            }`}
             onMouseEnter={() => setContactHovered(true)}
             onMouseLeave={() => setContactHovered(false)}
           >
             <FaHeadset className="text-base" />
           </Link>
-
-          {/* Globe Icon */}
-          <button className="w-10 h-10 rounded-full border border-gray-300 bg-white flex items-center justify-center hover:bg-gray-50 transition-colors">
-            <FaGlobe className="text-black" size={16} />
+          <button className={`w-10 h-10 rounded-full border flex items-center justify-center transition-colors ${
+            isHeroStyle ? "border-white/40 text-white hover:bg-white/10" : "border-gray-300 bg-white hover:bg-gray-50"
+          }`}>
+            <FaGlobe size={16} />
           </button>
-
-          {/* Sign In Button */}
           {!user ? (
             <button
               onClick={() => setShowAuthModal(true)}
-              className="bg-black text-white px-5 py-2.5 rounded-lg font-medium text-sm hover:bg-gray-800 transition-colors flex items-center gap-2"
+              className={`px-5 py-2.5 rounded-lg font-medium text-sm transition-colors flex items-center gap-2 ${
+                isHeroStyle ? "bg-white text-gray-900 hover:bg-white/90" : "bg-black text-white hover:bg-gray-800"
+              }`}
             >
               Sign In
               <span>→</span>
@@ -198,11 +203,15 @@ const Naavbar = () => {
             <div className="flex items-center gap-3">
               <button
                 onClick={() => router.push('/dashboard')}
-                className="bg-black text-white px-5 py-2.5 rounded-lg font-medium text-sm hover:bg-gray-800 transition-colors"
+                className={`px-5 py-2.5 rounded-lg font-medium text-sm transition-colors ${
+                  isHeroStyle ? "bg-white text-gray-900 hover:bg-white/90" : "bg-black text-white hover:bg-gray-800"
+                }`}
               >
                 Dashboard
               </button>
-              <div className="bg-gray-100 text-black px-3 py-1.5 rounded-full flex items-center gap-2">
+              <div className={`px-3 py-1.5 rounded-full flex items-center gap-2 ${
+                isHeroStyle ? "bg-white/20 text-white" : "bg-gray-100 text-black"
+              }`}>
                 <div className="w-2 h-2 bg-green-500 rounded-full"></div>
                 <span className="text-xs font-medium">{user.name || 'User'}</span>
               </div>
@@ -210,11 +219,13 @@ const Naavbar = () => {
           )}
         </div>
 
-        {/* Mobile Menu Button - right side on small screens */}
+        {/* Mobile Menu Button - hero: light */}
         <div className="lg:hidden ml-auto mr-[37.8px]">
           <button
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="p-2 text-black hover:bg-gray-100 rounded-lg transition-colors"
+            className={`p-2 rounded-lg transition-colors ${
+              isHeroStyle ? "text-white hover:bg-white/10" : "text-black hover:bg-gray-100"
+            }`}
           >
             {isMobileMenuOpen ? <FaTimes size={20} /> : <FaBars size={20} />}
           </button>

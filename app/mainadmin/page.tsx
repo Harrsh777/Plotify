@@ -32,6 +32,13 @@ type PendingHome = Database['public']['Tables']['pending_homes']['Row'] & {
   };
 };
 
+const isMissingTableError = (error: unknown): boolean => {
+  if (!error || typeof error !== 'object') return false;
+  const maybeError = error as { code?: string; message?: string; details?: string };
+  const text = `${maybeError.message || ''} ${maybeError.details || ''}`.toLowerCase();
+  return maybeError.code === '42P01' || maybeError.code === 'PGRST205' || text.includes('could not find the table');
+};
+
 function PasswordProtection({ onAuthenticate }: { onAuthenticate: () => void }) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -552,13 +559,15 @@ export default function AdminPanel() {
               try {
                 setLoading(true);
                 
-                // First delete the images associated with the home
+                // Delete linked images if table exists in this schema.
                 const { error: deleteImagesError } = await supabase
                   .from('home_images')
                   .delete()
                   .eq('home_id', homeId);
 
-                if (deleteImagesError) throw deleteImagesError;
+                if (deleteImagesError && !isMissingTableError(deleteImagesError)) {
+                  throw deleteImagesError;
+                }
 
                 // Then delete the home itself
                 const { error } = await supabase
@@ -2187,10 +2196,11 @@ export default function AdminPanel() {
                           <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                             <button
                               onClick={() => handleUnarchiveHome(home.id)}
-                              className="text-green-600 hover:text-green-900 dark:text-green-400 dark:hover:text-green-300 p-1 rounded-full hover:bg-green-50 dark:hover:bg-green-900/30 transition-colors"
+                              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-green-700 bg-green-50 hover:bg-green-100 dark:text-green-300 dark:bg-green-900/30 dark:hover:bg-green-900/50 transition-colors"
                               title="Unarchive property"
                             >
                               <Check size={18} />
+                              <span>Unarchive</span>
                             </button>
                           </td>
                         </tr>

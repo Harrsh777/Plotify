@@ -10,9 +10,11 @@ import { categories } from '@/config/categories';
 
 interface EnhancedSearchBarProps {
   selectedCategory?: string;
+  variant?: "default" | "hero";
 }
 
-const EnhancedSearchBar: React.FC<EnhancedSearchBarProps> = ({ selectedCategory }) => {
+const EnhancedSearchBar: React.FC<EnhancedSearchBarProps> = ({ selectedCategory, variant = "default" }) => {
+  const isHero = variant === "hero";
   const [searchInputs, setSearchInputs] = useState({
     location: "",
     price: "",
@@ -303,16 +305,20 @@ const EnhancedSearchBar: React.FC<EnhancedSearchBarProps> = ({ selectedCategory 
 
   return (
     <div className="w-full flex justify-center">
-      <div className="w-full max-w-4xl sm:max-w-5xl lg:max-w-6xl">
-        {/* Clean Search Container - Floating Card */}
+      <div className={`w-full ${isHero ? "max-w-4xl" : "max-w-4xl sm:max-w-5xl lg:max-w-6xl"}`}>
+        {/* Clean Search Container - Floating Card (hero: extra rounded, soft shadow) */}
         <motion.div 
           initial={{ y: -20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ duration: 0.4, ease: "easeOut" }}
-          className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden"
+          className={
+            isHero
+              ? "bg-white rounded-3xl shadow-xl border border-gray-100 overflow-hidden"
+              : "bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden"
+          }
         >
-          {/* Category Tabs - Clean Style */}
-          <div className="bg-gray-50 px-4 py-3 border-b border-gray-200">
+          {/* Category Tabs - Clean Style (hero: slightly thinner) */}
+          <div className={isHero ? "bg-gray-50/80 px-4 py-2.5 border-b border-gray-100" : "bg-gray-50 px-4 py-3 border-b border-gray-200"}>
             {/* Mobile: Horizontal scrollable categories */}
             <div className="block sm:hidden">
               <div className="flex overflow-x-auto scrollbar-hide gap-2">
@@ -353,7 +359,7 @@ const EnhancedSearchBar: React.FC<EnhancedSearchBarProps> = ({ selectedCategory 
           </div>
 
           {/* Main Search Body - Clean Style */}
-          <div className="p-2.5 sm:p-3">
+          <div className={isHero ? "p-2 sm:p-2.5" : "p-2.5 sm:p-3"}>
             {/* Mobile: Stacked Layout */}
             <div className="block sm:hidden space-y-3">
               {/* Location Search */}
@@ -396,7 +402,7 @@ const EnhancedSearchBar: React.FC<EnhancedSearchBarProps> = ({ selectedCategory 
                   ) : (
                     <>
                       <FiSearch className="h-4 w-4" />
-                      <span>Find Properties</span>
+                      <span>{isHero ? "Find Property" : "Find Properties"}</span>
                     </>
                   )}
                 </button>
@@ -458,7 +464,7 @@ const EnhancedSearchBar: React.FC<EnhancedSearchBarProps> = ({ selectedCategory 
                 ) : (
                   <>
                     <FiSearch className="h-4 w-4" />
-                    <span>Find Properties</span>
+                    <span>{isHero ? "Find Property" : "Find Properties"}</span>
                   </>
                 )}
               </button>

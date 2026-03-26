@@ -20,8 +20,6 @@ export default function AddHome() {
   const [isMounted, setIsMounted] = useState(false);
   const [user, setUser] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [showAuthModal, setShowAuthModal] = useState(false);
-  const [showAlert, setShowAlert] = useState(false);
 
   useEffect(() => {
     setIsMounted(true);
@@ -32,21 +30,9 @@ export default function AddHome() {
         const currentUser = await getCurrentUser();
         setUser(currentUser);
         
-        // If no user, show alert first then modal
-        if (!currentUser) {
-          setShowAlert(true);
-          // Show modal after a brief delay to let user see the alert
-          setTimeout(() => {
-            setShowAuthModal(true);
-          }, 1500);
-        }
       } catch (error) {
         console.error('Auth check failed:', error);
         setUser(null);
-        setShowAlert(true);
-        setTimeout(() => {
-          setShowAuthModal(true);
-        }, 1500);
       } finally {
         setIsLoading(false);
       }
@@ -66,54 +52,18 @@ export default function AddHome() {
   // Show auth modal directly if not authenticated
   if (!user) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100">
-        {/* Alert Message */}
-        {showAlert && (
-          <motion.div
-            initial={{ opacity: 0, y: -50 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="bg-yellow-50 border-l-4 border-yellow-400 p-4 fixed top-0 left-0 right-0 z-50"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center">
-                <div className="flex-shrink-0">
-                  <svg className="h-5 w-5 text-yellow-400" viewBox="0 0 20 20" fill="currentColor">
-                    <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-                  </svg>
-                </div>
-                <div className="ml-3">
-                  <p className="text-sm text-yellow-700">
-                    <span className="font-medium">Authentication Required!</span> Please login first to continue listing your property.
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => setShowAlert(false)}
-                className="ml-auto pl-3"
-              >
-                <svg className="h-5 w-5 text-yellow-400" viewBox="0 0 20 20" fill="currentColor">
-                  <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
-                </svg>
-              </button>
-            </div>
-          </motion.div>
-        )}
-
-        {/* Auth Modal */}
-        {showAuthModal && (
-          <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 flex items-center justify-center p-4">
-            <div className="w-full max-w-md">
-              <AuthModal 
-                initialTab="register"
-                onClose={() => {
-                  // Redirect to home if they try to close without logging in
-                  window.location.href = '/';
-                }}
-              />
-              
-            </div>
-          </div>
-        )}
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 flex items-center justify-center p-4">
+        <div className="w-full max-w-md">
+          <AuthModal
+            initialTab="register"
+            autoOpen
+            hideTriggerButton
+            postLoginRedirect="/addhome"
+            onClose={() => {
+              window.location.href = '/';
+            }}
+          />
+        </div>
       </div>
     );
   }

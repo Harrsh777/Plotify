@@ -7,6 +7,7 @@ import {
 } from "react-icons/fi";
 import { RiBuilding2Line } from "react-icons/ri";
 import { motion } from "framer-motion";
+import Link from "next/link";
 
 const Footer: React.FC = () => {
   const [email, setEmail] = useState("");
@@ -171,6 +172,20 @@ const Footer: React.FC = () => {
           viewport={{ once: true }}
         ></motion.div>
 
+<div className="flex justify-center items-center py-8">
+          <p className="text-gray-600 text-sm">
+            Crafted by{' '}
+            <Link 
+              href="https://www.linkedin.com/in/Harrshh" 
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-blue-600 hover:text-blue-800 font-medium underline transition-colors"
+            >
+              Harsh Srivastava
+            </Link>
+          </p>
+        </div>
+
         {/* Bottom Bar */}
         <div className="flex flex-col md:flex-row justify-between items-center">
           <div className="text-gray-500 text-xs mb-3 md:mb-0">
@@ -187,6 +202,7 @@ const Footer: React.FC = () => {
               >
                 {item}
               </motion.a>
+              
             ))}
           </div>
         </div>

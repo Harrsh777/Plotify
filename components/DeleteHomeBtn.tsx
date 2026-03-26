@@ -13,11 +13,29 @@ export default function DeleteHomebtn({ id }: { id: number }) {
   const [isOpen, setIsOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
+  const isMissingTableError = (error: unknown): boolean => {
+    if (!error || typeof error !== "object") return false;
+    const maybeError = error as { code?: string; message?: string; details?: string };
+    const text = `${maybeError.message || ""} ${maybeError.details || ""}`.toLowerCase();
+    return maybeError.code === "42P01" || maybeError.code === "PGRST205" || text.includes("could not find the table");
+  };
+
   const deleteHome = async () => {
     try {
       setIsDeleting(true);
-      // Delete the post
-      await supabaseClient.from("homes").delete().eq("id", id);
+      // Delete linked images only when this optional table exists.
+      const { error: deleteImagesError } = await supabaseClient
+        .from("home_images")
+        .delete()
+        .eq("home_id", id);
+      if (deleteImagesError && !isMissingTableError(deleteImagesError)) {
+        throw deleteImagesError;
+      }
+
+      const { error: deleteHomeError } = await supabaseClient.from("homes").delete().eq("id", id);
+      if (deleteHomeError) {
+        throw deleteHomeError;
+      }
       setIsOpen(false);
       router.refresh();
     } catch (error) {
