@@ -28,7 +28,8 @@ export default async function Home({ searchParams }: { searchParams?: { [key: st
 
   const query = supabase
     .from("homes")
-    .select("id, images, title, country, city, price, user_id, created_at, description");
+    .select("id, images, title, country, city, price, user_id, created_at, description, display_order")
+    .order("created_at", { ascending: false });
 
   if (searchParams?.country) {
     query.ilike("country", `%${searchParams?.country}%`);
@@ -55,6 +56,17 @@ export default async function Home({ searchParams }: { searchParams?: { [key: st
       ...home,
       images: validImages,
     };
+  }).sort((a: any, b: any) => {
+    const orderA = Number(a?.display_order);
+    const orderB = Number(b?.display_order);
+    const hasOrderA = Number.isFinite(orderA);
+    const hasOrderB = Number.isFinite(orderB);
+
+    if (hasOrderA && hasOrderB && orderA !== orderB) return orderA - orderB;
+    if (hasOrderA && !hasOrderB) return -1;
+    if (!hasOrderA && hasOrderB) return 1;
+
+    return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
   });
 
   const underConstructionQuery = supabase

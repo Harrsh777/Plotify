@@ -11,6 +11,7 @@ import { Button } from "../ui/button";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { registerUser, loginUser, logoutUser, getCurrentUser } from "@/lib/auth";
 import UserDashboard from '../UserDashboard';
@@ -345,12 +346,13 @@ export default function AuthModal({
                               <Label htmlFor="password" className="text-sm font-medium text-gray-700">
                                 Password
                               </Label>
-                              <button
-                                type="button"
+                              <Link
+                                href="/forgot-password"
                                 className="text-xs text-blue-600 hover:text-blue-800 hover:underline transition-colors"
+                                onClick={() => handleClose(true)}
                               >
                                 Forgot password?
-                              </button>
+                              </Link>
                             </div>
                             <Input
                               placeholder="••••••••"

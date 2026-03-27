@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
-import { Home, User, CreditCard, ChevronDown, Search, Filter, Sun, Moon, Trash2, Plus, Lock, Mail, Image as ImageIcon, Check, X, ArrowLeft, BarChart3, Archive } from 'lucide-react';
+import { Home, User, CreditCard, ChevronDown, Search, Filter, Sun, Moon, Trash2, Plus, Lock, Mail, Image as ImageIcon, Check, X, ArrowLeft, BarChart3, Archive, Pencil, ArrowUp, ArrowDown, Save } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Database } from '@/lib/supabase';
 import { toast, ToastContainer } from 'react-toastify';
@@ -37,6 +37,23 @@ const isMissingTableError = (error: unknown): boolean => {
   const maybeError = error as { code?: string; message?: string; details?: string };
   const text = `${maybeError.message || ''} ${maybeError.details || ''}`.toLowerCase();
   return maybeError.code === '42P01' || maybeError.code === 'PGRST205' || text.includes('could not find the table');
+};
+
+const sortHomesForDisplay = (homesList: Home[]): Home[] => {
+  return [...homesList].sort((a, b) => {
+    const orderA = Number((a as any).display_order);
+    const orderB = Number((b as any).display_order);
+    const hasOrderA = Number.isFinite(orderA);
+    const hasOrderB = Number.isFinite(orderB);
+
+    if (hasOrderA && hasOrderB && orderA !== orderB) return orderA - orderB;
+    if (hasOrderA && !hasOrderB) return -1;
+    if (!hasOrderA && hasOrderB) return 1;
+
+    const createdA = new Date(a.created_at).getTime();
+    const createdB = new Date(b.created_at).getTime();
+    return createdB - createdA;
+  });
 };
 
 function PasswordProtection({ onAuthenticate }: { onAuthenticate: () => void }) {
@@ -120,6 +137,20 @@ export default function AdminPanel() {
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [removalRequests, setRemovalRequests] = useState<any[]>([]);
   const [pendingHomes, setPendingHomes] = useState<PendingHome[]>([]);
+  const [isSavingOrder, setIsSavingOrder] = useState(false);
+  const [isSavingHomeEdit, setIsSavingHomeEdit] = useState(false);
+  const [showEditHomeModal, setShowEditHomeModal] = useState(false);
+  const [editingHomeId, setEditingHomeId] = useState<number | null>(null);
+  const [editHomeForm, setEditHomeForm] = useState({
+    title: '',
+    city: '',
+    state: '',
+    country: '',
+    price: '',
+    sqft: '',
+    description: '',
+    categories: '',
+  });
   
   // Image preview state
   const [showImagePreview, setShowImagePreview] = useState(false);
@@ -174,7 +205,7 @@ export default function AdminPanel() {
               .select('*')
               .ilike('title', `%${searchQuery}%`)
               .is('archived_at', null); // Only show non-archived homes
-            setHomes(homesData || []);
+            setHomes(sortHomesForDisplay(homesData || []));
             break;
           case 'archived':
             const { data: archivedHomesData } = await supabase
@@ -438,6 +469,111 @@ export default function AdminPanel() {
     );
   };
 
+  const openEditHomeModal = (home: Home) => {
+    setEditingHomeId(home.id);
+    setEditHomeForm({
+      title: home.title || '',
+      city: home.city || '',
+      state: home.state || '',
+      country: home.country || '',
+      price: home.price ? String(home.price) : '',
+      sqft: (home as any).sqft ? String((home as any).sqft) : '',
+      description: (home as any).description || '',
+      categories: Array.isArray((home as any).categories) ? (home as any).categories.join(', ') : '',
+    });
+    setShowEditHomeModal(true);
+  };
+
+  const handleSaveHomeEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingHomeId) return;
+
+    try {
+      setIsSavingHomeEdit(true);
+
+      const parsedPrice = Number(editHomeForm.price);
+      const parsedSqft = editHomeForm.sqft.trim() ? Number(editHomeForm.sqft) : null;
+      const parsedCategories = editHomeForm.categories
+        .split(',')
+        .map((c) => c.trim())
+        .filter(Boolean);
+
+      const { error } = await supabase
+        .from('homes')
+        .update({
+          title: editHomeForm.title.trim(),
+          city: editHomeForm.city.trim(),
+          state: editHomeForm.state.trim(),
+          country: editHomeForm.country.trim(),
+          price: Number.isFinite(parsedPrice) ? parsedPrice : 0,
+          sqft: parsedSqft,
+          description: editHomeForm.description.trim(),
+          categories: parsedCategories,
+        } as any)
+        .eq('id', editingHomeId);
+
+      if (error) throw error;
+
+      const { data: homesData } = await supabase
+        .from('homes')
+        .select('*')
+        .is('archived_at', null);
+      setHomes(sortHomesForDisplay(homesData || []));
+
+      setShowEditHomeModal(false);
+      setEditingHomeId(null);
+      toast.success('Property updated successfully!');
+    } catch (error) {
+      console.error('Error updating home:', error);
+      toast.error('Failed to update property details');
+    } finally {
+      setIsSavingHomeEdit(false);
+    }
+  };
+
+  const moveHome = (homeId: number, direction: 'up' | 'down') => {
+    setHomes((prevHomes) => {
+      const currentIndex = prevHomes.findIndex((h) => h.id === homeId);
+      if (currentIndex === -1) return prevHomes;
+      const targetIndex = direction === 'up' ? currentIndex - 1 : currentIndex + 1;
+      if (targetIndex < 0 || targetIndex >= prevHomes.length) return prevHomes;
+
+      const next = [...prevHomes];
+      [next[currentIndex], next[targetIndex]] = [next[targetIndex], next[currentIndex]];
+      return next;
+    });
+  };
+
+  const saveHomesOrder = async () => {
+    try {
+      setIsSavingOrder(true);
+      const updates = homes.map((home, index) =>
+        supabase
+          .from('homes')
+          .update({ display_order: index + 1 } as any)
+          .eq('id', home.id)
+      );
+
+      const results = await Promise.all(updates);
+      const failed = results.find((r) => r.error);
+      if (failed?.error) {
+        const message = (failed.error.message || '').toLowerCase();
+        if (message.includes('display_order') || message.includes('column')) {
+          toast.error('display_order column missing. Run database/add-homes-display-order.sql first.');
+          return;
+        }
+        throw failed.error;
+      }
+
+      toast.success('Property order saved. Website listing will follow this order.');
+    } catch (error) {
+      console.error('Error saving property order:', error);
+      toast.error('Failed to save property order');
+    } finally {
+      setIsSavingOrder(false);
+    }
+  };
+
   // Archive a home
   const handleArchiveHome = async (homeId: number, homeTitle: string) => {
     toast.info(
@@ -470,7 +606,7 @@ export default function AdminPanel() {
                   .from('homes')
                   .select('*')
                   .is('archived_at', null);
-                setHomes(homesData || []);
+                setHomes(sortHomesForDisplay(homesData || []));
                 
                 // Also refresh archived homes if we're on that tab
                 if (activeTab === 'archived') {
@@ -529,7 +665,7 @@ export default function AdminPanel() {
         .from('homes')
         .select('*')
         .is('archived_at', null);
-      setHomes(homesData || []);
+      setHomes(sortHomesForDisplay(homesData || []));
       
       toast.success("Property unarchived successfully!");
     } catch (error) {
@@ -582,7 +718,7 @@ export default function AdminPanel() {
                   .from('homes')
                   .select('*')
                   .is('archived_at', null);
-                setHomes(homesData || []);
+                setHomes(sortHomesForDisplay(homesData || []));
                 
                 toast.success("Property deleted successfully!");
               } catch (error) {
@@ -694,7 +830,7 @@ export default function AdminPanel() {
         setPendingHomes([]);
       }
 
-      setHomes(homesData || []);
+      setHomes(sortHomesForDisplay(homesData || []));
       
       toast.success("Property approved and published successfully!");
       setShowApprovalModal(false);
@@ -1152,6 +1288,16 @@ export default function AdminPanel() {
                 <span>Add User</span>
               </button>
             )}
+            {activeTab === 'homes' && (
+              <button
+                onClick={saveHomesOrder}
+                disabled={isSavingOrder}
+                className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-lg hover:from-indigo-700 hover:to-blue-700 transition-colors shadow-sm disabled:opacity-60"
+              >
+                <Save size={18} />
+                <span>{isSavingOrder ? 'Saving...' : 'Save Order'}</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -1274,6 +1420,125 @@ export default function AdminPanel() {
                     className="px-4 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg hover:from-blue-700 hover:to-indigo-700 transition-colors"
                   >
                     Add User
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* Edit Home Modal */}
+        {showEditHomeModal && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl p-6 w-full max-w-2xl border border-gray-200 dark:border-gray-700 max-h-[90vh] overflow-y-auto">
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-xl font-bold text-gray-900 dark:text-white">Edit Property</h2>
+                <button
+                  onClick={() => setShowEditHomeModal(false)}
+                  className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+
+              <form onSubmit={handleSaveHomeEdit} className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Title</label>
+                  <input
+                    type="text"
+                    required
+                    value={editHomeForm.title}
+                    onChange={(e) => setEditHomeForm({ ...editHomeForm, title: e.target.value })}
+                    className="w-full px-3 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                  />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">City</label>
+                    <input
+                      type="text"
+                      required
+                      value={editHomeForm.city}
+                      onChange={(e) => setEditHomeForm({ ...editHomeForm, city: e.target.value })}
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">State</label>
+                    <input
+                      type="text"
+                      required
+                      value={editHomeForm.state}
+                      onChange={(e) => setEditHomeForm({ ...editHomeForm, state: e.target.value })}
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Country</label>
+                    <input
+                      type="text"
+                      required
+                      value={editHomeForm.country}
+                      onChange={(e) => setEditHomeForm({ ...editHomeForm, country: e.target.value })}
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Price</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={editHomeForm.price}
+                      onChange={(e) => setEditHomeForm({ ...editHomeForm, price: e.target.value })}
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Area (sq ft)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={editHomeForm.sqft}
+                      onChange={(e) => setEditHomeForm({ ...editHomeForm, sqft: e.target.value })}
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Categories (comma-separated)</label>
+                  <input
+                    type="text"
+                    value={editHomeForm.categories}
+                    onChange={(e) => setEditHomeForm({ ...editHomeForm, categories: e.target.value })}
+                    className="w-full px-3 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                    placeholder="Buy, Apartments, Trending"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Description</label>
+                  <textarea
+                    value={editHomeForm.description}
+                    onChange={(e) => setEditHomeForm({ ...editHomeForm, description: e.target.value })}
+                    rows={4}
+                    className="w-full px-3 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white resize-none"
+                  />
+                </div>
+                <div className="flex justify-end gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowEditHomeModal(false)}
+                    className="px-4 py-2.5 border border-gray-300 rounded-lg text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSavingHomeEdit}
+                    className="px-4 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-60"
+                  >
+                    {isSavingHomeEdit ? 'Saving...' : 'Save Changes'}
                   </button>
                 </div>
               </form>
@@ -1549,13 +1814,16 @@ export default function AdminPanel() {
                         Created
                       </th>
                       <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                        Order
+                      </th>
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                         Actions
                       </th>
                     </tr>
                   </thead>
                   <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
                     {homes.length > 0 ? (
-                      homes.map((home) => (
+                      homes.map((home, index) => (
                         <tr key={home.id} className="hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
                           <td className="px-6 py-4 whitespace-nowrap">
                             <div className="text-sm font-medium text-gray-900 dark:text-white">{home.title}</div>
@@ -1571,8 +1839,36 @@ export default function AdminPanel() {
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
                             {formatDate(home.created_at)}
                           </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                            <div className="flex items-center gap-1">
+                              <button
+                                onClick={() => moveHome(home.id, 'up')}
+                                disabled={index === 0}
+                                className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-600 disabled:opacity-40"
+                                title="Move up"
+                              >
+                                <ArrowUp size={16} />
+                              </button>
+                              <span className="text-xs font-semibold min-w-[1.5rem] text-center">{index + 1}</span>
+                              <button
+                                onClick={() => moveHome(home.id, 'down')}
+                                disabled={index === homes.length - 1}
+                                className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-600 disabled:opacity-40"
+                                title="Move down"
+                              >
+                                <ArrowDown size={16} />
+                              </button>
+                            </div>
+                          </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                             <div className="flex items-center gap-2">
+                              <button
+                                onClick={() => openEditHomeModal(home)}
+                                className="text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300 p-1 rounded-full hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-colors"
+                                title="Edit property"
+                              >
+                                <Pencil size={18} />
+                              </button>
                               <button
                                 onClick={() => handleArchiveHome(home.id, home.title)}
                                 className="text-orange-600 hover:text-orange-900 dark:text-orange-400 dark:hover:text-orange-300 p-1 rounded-full hover:bg-orange-50 dark:hover:bg-orange-900/30 transition-colors"
@@ -1593,7 +1889,7 @@ export default function AdminPanel() {
                       ))
                     ) : (
                       <tr>
-                        <td colSpan={5} className="px-6 py-8 text-center">
+                        <td colSpan={6} className="px-6 py-8 text-center">
                           <div className="flex flex-col items-center justify-center text-gray-400 dark:text-gray-500">
                             <Home className="h-12 w-12 mb-3 opacity-50" />
                             <p className="text-sm">No published homes found</p>
